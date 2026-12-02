@@ -45,14 +45,6 @@ func HelpHWDecode() string {
 	return "Decodes the source on the GPU when possible, freeing the CPU for encoding. Falls back to software automatically."
 }
 
-func HelpHWDecodeOff() string {
-	return "Off: Preferences set decoding to the CPU for every file."
-}
-
-func HelpDecoding() string {
-	return "Where sources are decoded. GPU follows each recipe's Hardware decoding switch. CPU decodes everything in software: slower, but avoids driver bugs, broken frames and formats the GPU can't decode."
-}
-
 func HelpChannels(enc string) string {
 	return "Number of audio channels " + enc + " writes. Downmixing 5.1 to stereo makes files smaller and suits headphones and phones."
 }

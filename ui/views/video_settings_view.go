@@ -151,22 +151,9 @@ func pictureCard(env *Env) giode.Element {
 			components.Select("v-pix/"+st.Video.Encoder, pixLabels, pixValues, st.Video.PixelFormat,
 				func(v string) { s.Update(func(x *settings.Settings) { x.Video.PixelFormat = v }) })))
 	}
-	rows = append(rows, hwDecodeRow(env))
+	rows = append(rows, components.OptionRow(components.InfoLabel("v-hwdec", "Hardware decoding", catalog.HelpHWDecode()),
+		components.Switch("v-hwdec", st.Video.HWDecode, func(on bool) { s.Update(func(x *settings.Settings) { x.Video.HWDecode = on }) })))
 	return components.SectionCard("image", "Picture", "Size, motion and color", nil, rows...)
-}
-
-// hwDecodeRow is the recipe's hardware decoding switch, or, when the
-// preferences decode on the CPU, a note saying so.
-func hwDecodeRow(env *Env) giode.Element {
-	s := env.Store
-	if s.Prefs.CPUDecode {
-		return components.OptionRow(components.InfoLabel("v-hwdec", "Hardware decoding", catalog.HelpHWDecodeOff()),
-			giode.Row(giode.Styles{Justify: giode.JustifyEnd, Width: -1},
-				components.Button("v-hwdec-prefs", components.ButtonSpec{Label: "CPU", Icon: "cog", Kind: components.Ghost, Small: true,
-					Tooltip: "Set in Preferences", OnClick: env.OpenPrefs})))
-	}
-	return components.OptionRow(components.InfoLabel("v-hwdec", "Hardware decoding", catalog.HelpHWDecode()),
-		components.Switch("v-hwdec", s.Settings.Video.HWDecode, func(on bool) { s.Update(func(x *settings.Settings) { x.Video.HWDecode = on }) }))
 }
 
 func intText(n int) string {
