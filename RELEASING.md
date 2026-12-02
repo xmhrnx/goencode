@@ -8,7 +8,7 @@ in the Actions tab builds the same packages without a release, to try them out.
 
 The workflow is written by the Giode CLI from `giode.toml`: after changing `[ci]`
 or a store section, run `giode ci -f` instead of editing it, then redo the two
-hand edits noted in `[ci]` (pin `giode@v0.1.35-alpha.1`, `go-version-file: go.mod`).
+hand edits noted in `[ci]` (pin `giode@v0.1.39-alpha.1`, `go-version-file: go.mod`).
 
 | Where | What the release gets | Needs |
 | --- | --- | --- |

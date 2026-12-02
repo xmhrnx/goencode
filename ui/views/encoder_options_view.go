@@ -2,7 +2,7 @@ package views
 
 import (
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/accordion"
+	"github.com/xmhrnx/giode/ui/components/accordion"
 
 	"github.com/xmhrnx/goencode/internal/catalog"
 	"github.com/xmhrnx/goencode/internal/ffmpeg"

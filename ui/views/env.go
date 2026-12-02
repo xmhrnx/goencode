@@ -9,6 +9,8 @@ import (
 	"runtime"
 
 	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/system/files"
+	"github.com/xmhrnx/giode/system/share"
 
 	"github.com/xmhrnx/goencode/internal/jobs"
 	"github.com/xmhrnx/goencode/internal/platform"
@@ -36,10 +38,6 @@ func (e *Env) Desktop() bool {
 	return false
 }
 
-// Framed reports whether GoEncode draws its own window frame: on desktops,
-// where the window is frameless and TitleBar replaces the system caption.
-func (e *Env) Framed() bool { return e.Desktop() }
-
 // OpenPrefs shows the preferences.
 func (e *Env) OpenPrefs() { e.prefsOpen = true }
 
@@ -60,7 +58,7 @@ func (e *Env) AddFiles() {
 		}
 		// Android's picker takes one file at a time: gioui.org/x/explorer
 		// has no multiple choice there.
-		files, err := e.App.PickFiles(e.Ctx, giode.PickOptions{Types: pickerTypes(), Multiple: !mobile()})
+		files, err := files.Pick(e.Ctx, e.App, files.PickOptions{Types: pickerTypes(), Multiple: !mobile()})
 		if err != nil {
 			if !errors.Is(err, giode.ErrCanceled) {
 				e.App.Post(func() { e.Store.Toast(store.ToastError, "Couldn't open the picker: "+err.Error()) })
@@ -78,7 +76,7 @@ func (e *Env) AddFiles() {
 // AddFolder picks a folder and adds every media file inside it.
 func (e *Env) AddFolder() {
 	go func() {
-		dir, err := e.App.PickFolder(e.Ctx, giode.FolderOptions{Title: "Add every media file in a folder"})
+		dir, err := files.PickFolder(e.Ctx, e.App, files.FolderOptions{Title: "Add every media file in a folder"})
 		if err != nil {
 			return
 		}
@@ -89,7 +87,7 @@ func (e *Env) AddFolder() {
 // PickOutputDir chooses where results go.
 func (e *Env) PickOutputDir() {
 	go func() {
-		dir, err := e.App.PickFolder(e.Ctx, giode.FolderOptions{Title: "Where should encoded files go?"})
+		dir, err := files.PickFolder(e.Ctx, e.App, files.FolderOptions{Title: "Where should encoded files go?"})
 		if err != nil {
 			return
 		}
@@ -110,7 +108,7 @@ func (e *Env) Reveal(path string) {
 			}
 			return
 		}
-		if err := e.App.Share(e.Ctx, giode.ShareFile{Path: path, MIME: platform.MIMEType(path)}); err != nil {
+		if err := share.Share(e.Ctx, e.App, share.File{Path: path, MIME: platform.MIMEType(path)}); err != nil {
 			e.App.Post(func() { e.Store.Toast(store.ToastError, "Couldn't share: "+err.Error()) })
 		}
 	}()

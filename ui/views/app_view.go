@@ -6,7 +6,7 @@ import (
 	"gioui.org/layout"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/sheet"
+	"github.com/xmhrnx/giode/ui/components/sheet"
 
 	"github.com/xmhrnx/goencode/internal/store"
 	"github.com/xmhrnx/goencode/ui/components"
@@ -17,7 +17,6 @@ import (
 // and the settings on the right; on phones a switch flips between them.
 type App struct {
 	env      *Env
-	title    *TitleBar
 	files    *FileList
 	settings *SettingsPanel
 	preview  *PreviewPanel
@@ -31,9 +30,6 @@ type App struct {
 // NewApp builds the root view and routes the store's messages to toasts.
 func NewApp(env *Env) *App {
 	a := &App{env: env, tab: "files"}
-	if env.Framed() {
-		a.title = NewTitleBar(env)
-	}
 	a.files = NewFileList(env)
 	a.settings = NewSettingsPanel(env)
 	a.preview = NewPreviewPanel(env)
@@ -52,12 +48,7 @@ func NewApp(env *Env) *App {
 }
 
 func (a *App) Layout(gtx layout.Context) layout.Dimensions {
-	frame := giode.Styles{Width: -1, Height: -1, Background: "theme.background"}
-	if a.title != nil && !a.env.App.Maximized() {
-		// A frameless window draws its own edge.
-		frame.BorderColor, frame.BorderWidth = "theme.border", 1
-	}
-	return giode.Box(frame,
+	return giode.Box(giode.Styles{Width: -1, Height: -1, Background: "theme.background"},
 		giode.Responsive(
 			giode.Breakpoint{MaxWidth: theme.Compact, Name: "compact", View: a.compact},
 			giode.Breakpoint{View: a.wide},
@@ -99,11 +90,8 @@ func (a *App) compact() giode.Element {
 	)
 }
 
-// top is the custom title bar on desktops and the header on phones.
+// top is the header: the brand, the mode switch and the actions.
 func (a *App) top(compact bool) giode.Element {
-	if a.title != nil {
-		return a.title.Compact(compact)
-	}
 	if compact {
 		return Header(a.env, true)
 	}

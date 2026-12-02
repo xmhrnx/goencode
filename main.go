@@ -8,7 +8,6 @@ import (
 	"image"
 	"log"
 	"os"
-	"runtime"
 
 	"github.com/xmhrnx/giode"
 
@@ -35,9 +34,15 @@ func main() {
 	app := giode.New(giode.Config{
 		Title:     "GoEncode",
 		Resizable: true,
-		// Desktops get GoEncode's own frame (views.TitleBar); phones have
-		// no window frame.
-		Frameless:  runtime.GOOS != "android" && runtime.GOOS != "ios",
+		// The system's own frame, colored like the app and light or dark
+		// with its theme (Windows 11 and macOS; Windows 10 and GNOME take
+		// only light or dark).
+		NativeFrame: giode.NativeFrame{
+			Appearance: giode.FrameAppearanceTheme,
+			TitleBar:   "theme.background",
+			TitleText:  "theme.text",
+			Border:     "theme.border",
+		},
 		Size:       image.Pt(1280, 820),
 		MinSize:    image.Pt(380, 560),
 		Background: "theme.background",
@@ -50,7 +55,7 @@ func main() {
 		},
 	})
 
-	st = store.New(ctx, app)
+	st = store.New(ctx, storeHost{app})
 	theme.Apply(st.Prefs.Theme)
 	env := &views.Env{Store: st, App: app, Ctx: ctx}
 	root := views.NewApp(env)

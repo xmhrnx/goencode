@@ -7,7 +7,7 @@ import (
 	"gioui.org/layout"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/tooltip"
+	"github.com/xmhrnx/giode/ui/components/tooltip"
 
 	"github.com/xmhrnx/goencode/ui/theme"
 )

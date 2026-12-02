@@ -118,7 +118,7 @@ license = "Apache-2.0"       # SPDX, for .deb, .rpm and AppStream
 # platform above and attaches them to it.
 #
 # After `giode ci -f`, redo two edits in release.yml by hand: pin
-# `go install github.com/xmhrnx/giode-cli/cmd/giode@v0.1.35-alpha.1` (giode ci
+# `go install github.com/xmhrnx/giode-cli/cmd/giode@v0.1.39-alpha.1` (giode ci
 # writes @latest) and use `go-version-file: go.mod` (it writes go-version: stable).
 [ci]
 trigger = "release"

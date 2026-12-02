@@ -6,6 +6,7 @@ import (
 
 	"github.com/xmhrnx/giode"
 
+	"github.com/xmhrnx/goencode/internal/catalog"
 	"github.com/xmhrnx/goencode/internal/platform"
 	"github.com/xmhrnx/goencode/internal/store"
 	"github.com/xmhrnx/goencode/ui/components"
@@ -76,7 +77,10 @@ func (p *PrefsPanel) View() giode.Element {
 			components.OptionRow(components.InfoLabel("pref-jobs", "Files at once",
 				"How many files encode in parallel. Most encoders already use every CPU core, so 1 is usually fastest; raise it for many small files or when a GPU encoder leaves the CPU idle."),
 				giode.Box(giode.Styles{Width: -1}, components.Segmented("pref-jobs", []string{"1", "2", "3", "4"}, []string{"1", "2", "3", "4"}, nil,
-					strconv.Itoa(max(1, s.Prefs.Concurrency)), func(v string) { set(func(x *platform.Prefs) { x.Concurrency, _ = strconv.Atoi(v) }) })))),
+					strconv.Itoa(max(1, s.Prefs.Concurrency)), func(v string) { set(func(x *platform.Prefs) { x.Concurrency, _ = strconv.Atoi(v) }) }))),
+			components.OptionRow(components.InfoLabel("pref-decode", "Decoding", catalog.HelpDecoding()),
+				giode.Box(giode.Styles{Width: -1}, components.Segmented("pref-decode", []string{"GPU", "CPU"}, []string{"gpu", "cpu"}, nil,
+					decodingPref(s.Prefs.CPUDecode), func(v string) { set(func(x *platform.Prefs) { x.CPUDecode = v == "cpu" }) })))),
 		components.SectionCard("sun", "Appearance & alerts", "", nil,
 			components.OptionRow(giode.Text("Theme", theme.Label),
 				giode.Box(giode.Styles{Width: -1}, components.Segmented("pref-theme", []string{"System", "Dark", "Light"}, []string{"system", "dark", "light"}, nil,
@@ -87,6 +91,13 @@ func (p *PrefsPanel) View() giode.Element {
 			components.OptionRow(components.InfoLabel("pref-notify", "Notify when done", "Shows a system notification when a batch finishes, so you can leave GoEncode in the background."),
 				components.Switch("pref-notify", s.Prefs.Notify, func(on bool) { set(func(x *platform.Prefs) { x.Notify = on }) }))),
 	)
+}
+
+func decodingPref(cpu bool) string {
+	if cpu {
+		return "cpu"
+	}
+	return "gpu"
 }
 
 func themeOrSystem(t string) string {

@@ -7,9 +7,9 @@ import (
 	"github.com/xmhrnx/goencode/ui/theme"
 )
 
-// Header is the top bar on phones and tablets, which have no window frame
-// to draw: the brand, theme and preferences, and the button that adds
-// files. Desktops show the same inside TitleBar.
+// Header is the top bar under the window's title bar, or at the top of
+// the screen on phones: the brand, theme and preferences, and the buttons
+// that add files.
 func Header(env *Env, compact bool) giode.Element {
 	if compact {
 		return giode.Row(giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: theme.S2, Wrap: giode.WrapNoWrap,
@@ -27,10 +27,9 @@ func Header(env *Env, compact bool) giode.Element {
 }
 
 // headerActions are the theme and preferences buttons and the ones that
-// add files, shared by Header and TitleBar.
+// add files.
 func headerActions(env *Env, compact bool) []giode.Element {
 	s := env.Store
-	small := env.Framed()
 	themeIcon, themeTip := "moon", "Switch to dark mode"
 	if theme.IsDark() {
 		themeIcon, themeTip = "sun", "Switch to light mode"
@@ -53,9 +52,9 @@ func headerActions(env *Env, compact bool) []giode.Element {
 			Tooltip: "Add files", OnClick: env.AddFiles}))
 	}
 	if env.Desktop() {
-		actions = append(actions, components.Button("add-folder", components.ButtonSpec{Label: "Folder", Icon: "folder", Kind: components.Secondary, Small: small,
+		actions = append(actions, components.Button("add-folder", components.ButtonSpec{Label: "Folder", Icon: "folder", Kind: components.Secondary,
 			Tooltip: "Add every media file in a folder", OnClick: env.AddFolder}))
 	}
-	return append(actions, components.Button("add", components.ButtonSpec{Label: "Add files", Icon: "plus", Kind: components.Primary, Small: small,
+	return append(actions, components.Button("add", components.ButtonSpec{Label: "Add files", Icon: "plus", Kind: components.Primary,
 		OnClick: env.AddFiles}))
 }

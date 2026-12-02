@@ -19,6 +19,7 @@ type Prefs struct {
 	Theme       string            `json:"theme"` // "system", "dark", "light"
 	Advanced    bool              `json:"advanced"`
 	Notify      bool              `json:"notify"`
+	CPUDecode   bool              `json:"cpuDecode"` // never decode on the GPU, whatever the recipe says
 	Preset      string            `json:"preset"`
 	Settings    settings.Settings `json:"settings"`
 }

@@ -4,7 +4,7 @@ import (
 	"gioui.org/layout"
 
 	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/components/input"
+	"github.com/xmhrnx/giode/ui/components/input"
 
 	"github.com/xmhrnx/goencode/ui/theme"
 )

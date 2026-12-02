@@ -138,6 +138,16 @@ func (s *Store) SavePrefs() {
 	s.saveTimer = time.AfterFunc(700*time.Millisecond, func() { platform.SavePrefs(p) })
 }
 
+// jobSettings are the recipe as ffmpeg runs it: with CPU decoding chosen
+// in the preferences, hardware decoding is off.
+func (s *Store) jobSettings() settings.Settings {
+	st := s.Settings
+	if s.Prefs.CPUDecode {
+		st.Video.HWDecode = false
+	}
+	return st
+}
+
 // SetPrefs replaces the preferences, reloading ffmpeg when its path changed.
 func (s *Store) SetPrefs(p platform.Prefs) {
 	reload := p.FFmpegPath != s.Prefs.FFmpegPath
