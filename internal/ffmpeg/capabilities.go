@@ -86,16 +86,16 @@ func ParseCodecs(out string) map[string]*Codec {
 	codecs := map[string]*Codec{}
 	started := false
 	for _, line := range strings.Split(out, "\n") {
-		line = strings.TrimRight(line, "\r")
-		if strings.HasPrefix(strings.TrimSpace(line), "---") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "---") {
 			started = true
 			continue
 		}
-		if !started || len(line) < 9 {
+		if !started || len(line) < 8 {
 			continue
 		}
-		flags := strings.TrimSpace(line)[:6]
-		rest := strings.TrimSpace(strings.TrimSpace(line)[6:])
+		flags := line[:6]
+		rest := strings.TrimSpace(line[6:])
 		if flags[1] != 'E' {
 			continue
 		}

@@ -54,3 +54,11 @@ func TestDetectRealFFmpeg(t *testing.T) {
 		t.Errorf("aac help = %+v", h)
 	}
 }
+
+func TestParseCodecsMalformedLines(t *testing.T) {
+	table := " -------\n          \n        x\n DEV.LS h264    H.264 (encoders: libx264)\n"
+	codecs := ParseCodecs(table)
+	if len(codecs) != 1 || codecs["h264"] == nil {
+		t.Fatalf("got codecs %v", codecs)
+	}
+}

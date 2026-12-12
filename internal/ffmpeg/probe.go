@@ -3,7 +3,8 @@ package ffmpeg
 import (
 	"context"
 	"encoding/json"
-	"fmt"
+	"errors"
+	"os/exec"
 	"strconv"
 	"strings"
 	"time"
@@ -82,8 +83,11 @@ func Probe(ctx context.Context, b Binaries, path string, inArgs ...string) (*Med
 	args := append([]string{"-v", "error", "-print_format", "json", "-show_format", "-show_streams", "-show_chapters"}, inArgs...)
 	out, err := command(ctx, b.FFprobe, append(args, "-i", path)...).Output()
 	if err != nil {
-		if ee, ok := err.(interface{ ExitCode() int }); ok && ee.ExitCode() != 0 {
-			return nil, fmt.Errorf("not a media file ffmpeg can read")
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		if _, ok := errors.AsType[*exec.ExitError](err); ok {
+			return nil, errors.New("not a media file ffmpeg can read")
 		}
 		return nil, err
 	}

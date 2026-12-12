@@ -177,3 +177,68 @@ func TestNotADisc(t *testing.T) {
 		t.Error("a plain folder taken for a disc")
 	}
 }
+
+func TestMPLSInvalidItems(t *testing.T) {
+	b := mpls([]string{"00010"}, 60)
+	if _, err := ParseMPLS(b[:len(b)-1]); err == nil {
+		t.Error("accepted truncated play item")
+	}
+	binary.BigEndian.PutUint16(b[50:], 5)
+	if _, err := ParseMPLS(b); err == nil {
+		t.Error("accepted play item without timestamps")
+	}
+	if _, err := ParseMPLS(mpls([]string{"../01"}, 60)); err == nil {
+		t.Error("accepted invalid clip identifier")
+	}
+}
+
+func TestMPLSShortPID(t *testing.T) {
+	// A type 2 stream needs two bytes of subpath IDs before its PID.
+	b := mpls([]string{"00010"}, 60)
+	const item = 40 + 10
+	const entry = item + 34 + 16
+	b = b[:entry+4]
+	binary.BigEndian.PutUint16(b[item:], uint16(len(b)-item-2))
+	b[entry], b[entry+1] = 3, 2
+	pl, err := ParseMPLS(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pl.Languages) != 0 || pl.Duration != time.Minute {
+		t.Fatalf("expected playable clip with no language metadata, got %+v", pl)
+	}
+}
+
+func TestDiscOffsetsOutOfBounds(t *testing.T) {
+	b := mpls([]string{"00010"}, 60)
+	binary.BigEndian.PutUint32(b[8:], 0xffffffff)
+	if _, err := ParseMPLS(b); err == nil {
+		t.Error("accepted invalid playlist offset")
+	}
+	b = ifo(60)
+	binary.BigEndian.PutUint32(b[0xCC:], 0xffffffff)
+	if _, err := ParseIFO(b); err == nil {
+		t.Error("accepted invalid program chain sector")
+	}
+}
+
+func TestMPLSLongLoop(t *testing.T) {
+	clips := make([]string, 100)
+	for i := range clips {
+		clips[i] = "00001"
+	}
+	pl, err := ParseMPLS(mpls(clips, 3600))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pl.Duration != 100*time.Hour || pl.Distinct != time.Hour {
+		t.Fatalf("duration %v, distinct %v", pl.Duration, pl.Distinct)
+	}
+}
+
+func TestConcatRejectsLineBreaks(t *testing.T) {
+	title := Title{Kind: BluRay, Files: []string{"one.m2ts", "two\nthree.m2ts"}}
+	if _, _, err := title.Input(t.TempDir()); err == nil {
+		t.Error("accepted path with line break")
+	}
+}

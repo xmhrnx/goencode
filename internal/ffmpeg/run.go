@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"iter"
 	"strconv"
 	"strings"
 	"sync"
@@ -49,10 +50,8 @@ func Run(ctx context.Context, b Binaries, args []string, duration time.Duration,
 	}()
 	go func() {
 		defer wg.Done()
-		sc := bufio.NewScanner(stderr)
-		sc.Buffer(make([]byte, 64*1024), 1024*1024)
-		for sc.Scan() {
-			tail.add(sc.Text())
+		for line := range outputLines(stderr) {
+			tail.add(line)
 		}
 	}()
 	wg.Wait()
@@ -71,6 +70,8 @@ type RunError struct {
 	Err error
 	Log []string
 }
+
+func (e *RunError) Unwrap() error { return e.Err }
 
 func (e *RunError) Error() string {
 	if msg := e.Summary(); msg != "" {
@@ -99,12 +100,30 @@ func IsCanceled(err error) bool {
 	return errors.Is(err, context.Canceled)
 }
 
+// outputLines skips oversized lines without leaving the pipe unread.
+// Stopping on a long metadata value can block ffmpeg before it exits.
+func outputLines(r io.Reader) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		reader := bufio.NewReaderSize(r, 64<<10)
+		skipping := false
+		for {
+			line, more, err := reader.ReadLine()
+			if err != nil {
+				return
+			}
+			if !skipping && !more && !yield(string(line)) {
+				return
+			}
+			skipping = more
+		}
+	}
+}
+
 func readProgress(r io.Reader, duration time.Duration, onProgress func(Progress)) {
-	sc := bufio.NewScanner(r)
 	var p Progress
 	started := time.Now()
-	for sc.Scan() {
-		key, val, ok := strings.Cut(strings.TrimSpace(sc.Text()), "=")
+	for line := range outputLines(r) {
+		key, val, ok := strings.Cut(strings.TrimSpace(line), "=")
 		if !ok {
 			continue
 		}
