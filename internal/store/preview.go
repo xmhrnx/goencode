@@ -2,10 +2,8 @@ package store
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"image"
-	"os"
 	"path/filepath"
 	"time"
 
@@ -58,18 +56,21 @@ func (s *Store) StartPreview(itemID int, start, length time.Duration) {
 	if start+length > it.Info.Duration {
 		start = max(0, it.Info.Duration-length)
 	}
-	os.MkdirAll(platform.PreviewDir(), 0o755)
 	c := catalog.ContainerByID(s.Settings.Container)
 	out := filepath.Join(platform.PreviewDir(), fmt.Sprintf("preview-%d-%d.%s", it.ID, time.Now().UnixNano(), c.Ext))
 	input, inArgs := it.Source()
 	args, _, dur, err := settings.Args(settings.Job{Input: input, InputArgs: inArgs, Picks: it.Picks, Info: it.Info, Output: out,
 		Window: settings.Window{Start: start, Duration: length}}, s.Settings, s.Caps)
 	if old := s.Preview.Output; old != "" {
-		os.Remove(old)
+		removeFile(old)
 	}
 	gen := s.Preview.gen + 1
-	s.Preview = Preview{ItemID: itemID, Start: start, Length: length, State: PreviewRunning, gen: gen}
+	s.Preview = Preview{ItemID: itemID, Start: start, Length: dur, State: PreviewRunning, gen: gen}
 	if err != nil {
+		s.Preview.State, s.Preview.Err = PreviewFailed, err.Error()
+		return
+	}
+	if _, err := reserveOutput(out, false); err != nil {
 		s.Preview.State, s.Preview.Err = PreviewFailed, err.Error()
 		return
 	}
@@ -82,6 +83,7 @@ func (s *Store) StartPreview(itemID int, start, length time.Duration) {
 	began := time.Now()
 
 	go func() {
+		defer cancel()
 		err := ffmpeg.Run(ctx, bins, args, dur, func(p ffmpeg.Progress) {
 			s.host.Post(func() {
 				if s.Preview.gen == gen && s.Preview.State == PreviewRunning {
@@ -90,10 +92,7 @@ func (s *Store) StartPreview(itemID int, start, length time.Duration) {
 			})
 		})
 		took := time.Since(began)
-		var size int64
-		if fi, e := os.Stat(out); e == nil {
-			size = fi.Size()
-		}
+		size, err := finishOutput(out, out, err)
 		var before, after image.Image
 		if err == nil && keepVideo {
 			mid := dur / 2
@@ -102,11 +101,11 @@ func (s *Store) StartPreview(itemID int, start, length time.Duration) {
 		}
 		s.host.Post(func() {
 			if s.Preview.gen != gen || s.Preview.cancel == nil {
+				removeFile(out)
 				return // replaced or canceled meanwhile
 			}
 			p := &s.Preview
 			p.cancel = nil
-			var runErr *ffmpeg.RunError
 			switch {
 			case err == nil:
 				p.State, p.Output, p.Size, p.Took = PreviewDone, out, size, took
@@ -117,8 +116,6 @@ func (s *Store) StartPreview(itemID int, start, length time.Duration) {
 				}
 			case ffmpeg.IsCanceled(err):
 				p.State = PreviewIdle
-			case errors.As(err, &runErr):
-				p.State, p.Err = PreviewFailed, runErr.Summary()
 			default:
 				p.State, p.Err = PreviewFailed, err.Error()
 			}

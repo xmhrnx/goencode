@@ -51,11 +51,11 @@ type Store struct {
 	Selected int // ID of the selected item, 0 for none
 	nextID   int
 
-	Running  bool
-	cancels  map[int]context.CancelFunc
-	probes   chan struct{} // limits how many files are analyzed at once
-	release  func()
-	batchEnd func()
+	Running bool
+	cancels map[int]context.CancelFunc
+	probes  chan struct{} // limits how many files are analyzed at once
+	release func()
+	batch   map[int]bool // item IDs included when the current batch started
 
 	Preview Preview
 
