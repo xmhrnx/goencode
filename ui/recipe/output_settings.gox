@@ -1,0 +1,68 @@
+package recipe
+
+import (
+	"path/filepath"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/xmhrnx/goencode/internal/catalog"
+	"github.com/xmhrnx/goencode/internal/platform"
+	"github.com/xmhrnx/goencode/internal/settings"
+	"github.com/xmhrnx/goencode/ui/components"
+	"github.com/xmhrnx/goencode/ui/fields"
+	"github.com/xmhrnx/goencode/ui/session"
+	"github.com/xmhrnx/goencode/ui/theme"
+)
+
+// OutputSettings chooses where results go and how they're named.
+func OutputSettings(env *session.Env) giode.Element {
+	s := env.Store
+	st := s.Settings
+	c := catalog.ContainerByID(st.Container)
+
+	var rows []giode.Element
+	if env.Desktop() {
+		where := "Next to each source file"
+		if st.Output.Dir != "" {
+			where = st.Output.Dir
+		}
+		buttons := []giode.Element{<components.Button props={"out-pick", components.ButtonSpec{Label: "Choose", Icon: "folder", Kind: components.Secondary, Small: true, OnClick: env.PickOutputDir}} />}
+		if st.Output.Dir != "" {
+			buttons = append(buttons, <components.Button props={"out-reset", components.ButtonSpec{Icon: "x", Kind: components.Ghost, Small: true,
+				                          Tooltip: "Save next to the source files", OnClick: func() { s.Update(func(x *settings.Settings) { x.Output.Dir = "" }) }}} />)
+		}
+		rows = append(rows, <stack style={{Gap: theme.S2, Width: -1}}>
+			                    <fields.InfoLabel props={"out-dir", "Folder", catalog.HelpOutputFolder()} />
+			                    <row style={{Gap: theme.S2, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
+				                    <box style={{FlexGrow: 1, Padding: giode.SymmetricInset(theme.S3, theme.S2), Background: theme.Sunken, BorderRadius: theme.RadiusSm}}>
+					                    <text props={where} style={{FontSize: 12, Color: "theme.text", MaxLines: 1}} />
+				                    </box>
+				                    <row style={{Gap: 4, Wrap: giode.WrapNoWrap}}>
+					                    {...buttons}
+				                    </row>
+			                    </row>
+		                    </stack>)
+	} else {
+		msg := "Finished files are kept in the app; share or save them from each file's card."
+		if dir := platform.PublicDir(); dir != "" {
+			msg = "Finished files go to Download/GoEncode, where the Files app shows them. Play or share them from each file's card."
+		}
+		rows = append(rows, <components.Notice props={"info", "share", msg} />)
+	}
+
+	example := "movie" + st.Output.Suffix + "." + c.Ext
+	rows = append(rows,
+		<fields.OptionRow>
+			<fields.InfoLabel props={"out-suffix", "Name suffix", catalog.HelpSuffix()} />
+			<fields.TextInput props={"out-suffix", st.Output.Suffix, "none", func(v string) { s.Update(func(x *settings.Settings) { x.Output.Suffix = v }) }} />
+		</fields.OptionRow>,
+		<text props={"Example: " + filepath.Base(example)} style={theme.Caption} />,
+		<fields.OptionRow>
+			<fields.InfoLabel props={"out-overwrite", "Overwrite existing", catalog.HelpOverwrite()} />
+			<fields.Switch props={"out-overwrite", st.Output.Overwrite, func(on bool) { s.Update(func(x *settings.Settings) { x.Output.Overwrite = on }) }} />
+		</fields.OptionRow>,
+	)
+	return <components.SectionCard props={"download", "Output", "Where results are saved", nil}>
+		       {...rows}
+	       </components.SectionCard>
+}

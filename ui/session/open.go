@@ -1,4 +1,3 @@
-// Package session connects the views to the store and native window services.
 package session
 
 import (

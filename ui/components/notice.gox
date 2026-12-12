@@ -1,0 +1,20 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/xmhrnx/goencode/ui/theme"
+)
+
+// Notice is an inline message box: tone "info", "warning", "danger" or
+// "success".
+func Notice(tone, icon, text string) giode.Element {
+	bg, fg := theme.Tone(tone)
+	return <row style={{Gap: theme.S2, Align: giode.AlignStart, Width: -1, Wrap: giode.WrapNoWrap, Background: bg,
+		       BorderRadius: theme.RadiusSm, Padding: giode.SymmetricInset(12, 9)}}>
+		       <icon props={icon} style={{Width: 15, Color: fg}} />
+		       <box style={{FlexGrow: 1}}>
+			       <text props={text} style={{FontSize: 12.5, Color: "theme.text", LineHeight: 17}} />
+		       </box>
+	       </row>
+}

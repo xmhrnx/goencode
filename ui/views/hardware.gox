@@ -1,0 +1,35 @@
+package views
+
+import (
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/xmhrnx/goencode/ui/session"
+	"github.com/xmhrnx/goencode/ui/theme"
+)
+
+// hardwareInfo names the GPU encoders that passed their test.
+func hardwareInfo(env *session.Env) giode.Element {
+	s := env.Store
+	if !s.HWReady {
+		return <row style={{Gap: 6, Align: giode.AlignCenter}}>
+			       <spinner style={{Width: 12, Color: "theme.muted"}} />
+			       <text props={"Checking hardware acceleration…"} style={theme.Caption} />
+		       </row>
+	}
+	hw := s.Caps.WorkingHardware()
+	if len(hw) == 0 {
+		return <row style={{Gap: 6, Align: giode.AlignCenter}}>
+			       <icon props={"chip"} style={{Width: 13, Color: "theme.muted"}} />
+			       <text props={"No GPU encoder available · encoding on the CPU"} style={theme.Caption} />
+		       </row>
+	}
+	return giode.Tooltip(
+		<row style={{Gap: 6, Align: giode.AlignCenter}}>
+			<icon props={"chip"} style={{Width: 13, Color: "theme.success"}} />
+			<text props={"GPU ready · " + strings.Join(hw, ", ")} style={{FontSize: 12, Color: "theme.text", MaxLines: 1}} />
+		</row>,
+		"These hardware encoders passed a test encode on this machine. Pick one as the encoder (marked GPU) or use the GPU preset; ffmpeg "+s.Bins.Version+".",
+		giode.Styles{MaxWidth: 280})
+}

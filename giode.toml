@@ -1,5 +1,5 @@
 # giode.toml configures how the giode CLI builds this app.
-# Reference: https://github.com/xmhrnx/giode-cli#giodetoml
+# Reference: https://github.com/xmhrnx/giode/tree/main/cli
 
 [app]
 name = "GoEncode"
@@ -117,12 +117,11 @@ license = "Apache-2.0"       # SPDX, for .deb, .rpm and AppStream
 # `giode ci -f`. Publishing a GitHub release builds the installers for every
 # platform above and attaches them to it.
 #
-# After `giode ci -f`, redo two edits in release.yml by hand: pin
-# `go install github.com/xmhrnx/giode-cli/cmd/giode@v0.1.39-alpha.1` (giode ci
-# writes @latest) and use `go-version-file: go.mod` (it writes go-version: stable).
+# After regenerating, restore go-version-file: go.mod and check that the
+# Giode CLI version matches the library in go.mod on every runner.
 [ci]
 trigger = "release"
-test = "go vet ./... && go test -short ./..."
+test = "giode fmt -check . && giode test -short -vet=all ./..."
 dispatch = true # a "Run workflow" button, to test a build without a release
 
 # android/ci-setup.sh installs what the Android packages need (nasm,

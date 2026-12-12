@@ -1,0 +1,16 @@
+package views
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// top is the header: the brand, the mode switch and the actions.
+func (a *App) top(compact bool) giode.Element {
+	if compact {
+		return <Header props={a.env, true} />
+	}
+	return <stack style={{Width: -1}}>
+		       <Header props={a.env, false} />
+		       <divider style={{Color: "theme.border"}} />
+	       </stack>
+}

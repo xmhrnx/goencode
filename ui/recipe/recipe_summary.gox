@@ -1,0 +1,52 @@
+package recipe
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/xmhrnx/goencode/internal/catalog"
+	"github.com/xmhrnx/goencode/internal/settings"
+	"github.com/xmhrnx/goencode/ui/components"
+	"github.com/xmhrnx/goencode/ui/session"
+	"github.com/xmhrnx/goencode/ui/theme"
+)
+
+// recipeSummary shows what the current recipe does in a row of pills.
+func recipeSummary(env *session.Env) giode.Element {
+	s := env.Store
+	st := s.Settings
+	c := catalog.ContainerByID(st.Container)
+	pills := []giode.Element{<components.Pill props={c.Label, "primary", "box"} />}
+	switch st.Video.Mode {
+	case settings.ModeCopy:
+		pills = append(pills, <components.Pill props={"Video copied", "success", "zap"} />)
+	case settings.ModeEncode:
+		label := catalog.Codec(st.Video.Codec, "").Label + " · " + s.VideoProfile().Label
+		tone := "muted"
+		if s.VideoProfile().Hardware != "" {
+			tone = "success"
+		}
+		pills = append(pills, <components.Pill props={label, tone, "film"} />)
+	}
+	switch st.Audio.Mode {
+	case settings.ModeCopy:
+		pills = append(pills, <components.Pill props={"Audio copied", "success", "zap"} />)
+	case settings.ModeEncode:
+		label := catalog.Codec(st.Audio.Codec, "").Label
+		if rc := s.AudioProfile().RateControl(st.Audio.RateControl); rc != nil && rc.Bitrate {
+			label += " · " + kbps(float64(st.Audio.Bitrate))
+		}
+		pills = append(pills, <components.Pill props={label, "muted", "music"} />)
+	}
+	return <stack style={theme.Card().With(giode.Styles{Gap: theme.S2, Width: -1})}>
+		       <row style={{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+			       <box style={{FlexGrow: 1}}>
+				       <text props={"Recipe"} style={theme.Label} />
+			       </box>
+			       <components.Button props={"customize", components.ButtonSpec{Label: "Customize", Icon: "tune", Kind: components.Ghost, Small: true,
+				       Tooltip: "Open the in-depth settings", OnClick: func() { s.SetAdvanced(true) }}} />
+		       </row>
+		       <row style={{Gap: 6, Width: -1}}>
+			       {...pills}
+		       </row>
+	       </stack>
+}

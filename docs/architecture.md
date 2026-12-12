@@ -7,8 +7,14 @@ main.go              wires the window, the store and the root view
 ui/                  everything drawn on screen
   theme/             palettes (dark, light), spacing, radii, text styles
   icons/             stroke icons and the logo
-  components/        one reusable widget per file (Select, Slider, FileCard, …)
-  views/             one screen part per file, built from components
+  session/           shared environment, native pickers, opening and sharing
+  components/        reusable buttons, cards, labels and layout
+  fields/            form controls and option rows
+  media/             file cards, thumbnails, track labels and comparison frames
+  batch/             file list and batch actions
+  recipe/            format, presets and advanced encoder settings
+  panels/            preferences and preview sheets
+  views/             root window, responsive layouts, header and action bar
 internal/
   store/             application state and actions (the only thing views change)
   settings/          the recipe: presets, validation, ffmpeg argument building
@@ -40,21 +46,21 @@ internal/
    - Work that blocks (probing, encoding, extracting frames) runs on goroutines, which send
      their results back with `Host.Post`. As a result, state is only changed on the UI goroutine.
    - The preferences, including the last recipe, are saved to the app's data folder.
-5. **`ui/views`** read the store while each frame is built, and change it only by calling store
+5. **Views** read the store while each frame is built, and change it only by calling store
    actions.
 
 ## UI conventions
 
-- **One component per file.** Each file in `ui/components` and `ui/views` exports one component.
-  Helpers that belong to a view stay unexported in that view's file. Small helpers shared by
-  several settings views live in `views/choices.go`.
+- **One component per file.** Keep each view in its own `.gox` file in the relevant
+  feature package. Pure helpers and low-level Gio layout code can stay in `.go` files.
+  Format with `giode fmt -w .` and run `giode test -vet=all ./...` to include the GOX views.
 - **giode rebuilds the view every frame.**
   - Plain constructors (`SectionCard`, `Pill`) are cheap.
   - Widgets that hold state (selects, sliders, switches, accordions) are looked up with
     `giode.Keyed(scope, key, …)` and need a stable key.
   - If a key includes the encoder (`"v-quality/"+encoder`), switching encoders creates a fresh
     widget, with the right range and choices.
-- **Hover help.** `components.InfoLabel` is a label with an ⓘ popover. `OptionControl` uses it
+- **Hover help.** `fields.InfoLabel` is a label with an ⓘ popover. `OptionControl` uses it
   for every encoder option, so a new option gets its explanation from the `Help` field of its
   `catalog.Option`.
 - **Colors.** All colors come from theme tokens (`"theme.primary"`) or from values derived in

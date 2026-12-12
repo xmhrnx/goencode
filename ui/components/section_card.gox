@@ -1,0 +1,38 @@
+package components
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/xmhrnx/goencode/ui/theme"
+)
+
+// SectionCard groups related settings under a title with an icon, and an
+// optional element on the right of the title (a switch, a badge).
+func SectionCard(icon, title, subtitle string, trailing giode.Element, children ...giode.Element) giode.Element {
+	head := []giode.Element{
+		<box style={{Width: 30, Height: 30, BorderRadius: theme.RadiusSm, Background: theme.PrimarySoft,
+			Align: giode.AlignCenter, Justify: giode.JustifyCenter}}>
+			<icon props={icon} style={{Width: 16, Color: "theme.primary"}} />
+		</box>,
+	}
+	titles := []giode.Element{<text props={title} style={theme.Heading} />}
+	if subtitle != "" {
+		titles = append(titles, <text props={subtitle} style={theme.Caption} />)
+	}
+	head = append(head, <stack style={{Gap: 2, FlexGrow: 1}}>
+		                    {...titles}
+	                    </stack>)
+	if trailing != nil {
+		head = append(head, trailing)
+	}
+	body := []giode.Element{<row style={{Gap: theme.S3, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap}}>
+		                        {...head}
+	                        </row>}
+	if len(children) > 0 {
+		body = append(body, <divider style={{Color: theme.Subtle}} />)
+		body = append(body, children...)
+	}
+	return <stack style={theme.Card().With(giode.Styles{Gap: theme.S3, Width: -1})}>
+		       {...body}
+	       </stack>
+}

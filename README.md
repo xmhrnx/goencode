@@ -59,26 +59,37 @@ programs at all. [docs/ffmpeg.md](docs/ffmpeg.md) covers both.
 
 ## Developing
 
-You need Go 1.26+ and the [giode CLI](https://github.com/xmhrnx/giode-cli).
+Use Go 1.26.6 or newer and install the [Giode CLI](https://github.com/xmhrnx/giode/tree/main/cli)
+at the same version as the library in `go.mod`. Add the directory containing the installed
+binary (usually `$(go env GOPATH)/bin`) to your `PATH`.
 
 ```bash
-go run .
+go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.17-alpha.1
+giode run
+giode run -- "path/to/movie.mkv"
 ```
 
-```bash
-go run . "path/to/movie.mkv"
-```
+On Linux, install the graphics development packages listed in the
+[release workflow](.github/workflows/release.yml). On desktops without an XDG file
+chooser portal, install Zenity for the file and folder dialogs.
+
+The UI uses GOX. Giode translates `.gox` files in a temporary build directory.
+Plain `go run` and `go test` ignore those files.
 
 ```bash
-go test ./...
+giode fmt -w .
+giode test -short -vet=all ./...
+giode test -race ./...
 ```
+
+Short mode skips tests that need FFmpeg. The full suite generates sample media,
+runs real encodes and checks the results with ffprobe.
+
+For platform packages, see [RELEASING.md](RELEASING.md).
 
 ```bash
 giode build windows-installer dmg deb android
 ```
-
-`go test -short ./...` skips the tests that need a real ffmpeg. Without `-short`, the integration
-tests generate sample media and run real encodes.
 
 To inspect the running app, start it with `GIODE_MCP=1`. giode then serves screenshots, the UI
 tree and input on `127.0.0.1:7600/mcp`.

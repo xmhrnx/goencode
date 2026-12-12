@@ -1,0 +1,46 @@
+package media
+
+import (
+	"image"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
+
+	"github.com/xmhrnx/goencode/ui/theme"
+)
+
+// CompareView shows the same frame from the source and the preview encode
+// side by side (stacked on narrow screens), to judge the quality.
+func CompareView(before, after image.Image) giode.Element {
+	frame := func(label string, img image.Image) giode.Element {
+		var pic giode.Element = <box style={{Width: -1, AspectRatio: 16.0 / 9, Background: theme.Sunken, BorderRadius: theme.RadiusMd}} />
+		if img != nil {
+			b := img.Bounds()
+			pic = <box style={{Width: -1, BorderRadius: theme.RadiusMd, Overflow: giode.OverflowHidden, Background: "#000"}}>
+				      <image image={img} style={{Width: -1, AspectRatio: properties.AspectRatio(float32(b.Dx()) / float32(max(1, b.Dy()))), Fit: giode.FitContain}} />
+			      </box>
+		}
+		return <stack style={{Gap: 6, FlexGrow: 1, Width: -1}}>
+			       <text props={label} style={theme.Micro} />
+			       {pic}
+		       </stack>
+	}
+	return giode.Responsive(
+		giode.Breakpoint{MaxWidth: 520, Name: "compact", View: func() giode.Element {
+			return <stack style={{Gap: theme.S3, Width: -1}}>
+				       {frame("Source", before)}
+				       {frame("Encoded", after)}
+			       </stack>
+		}},
+		giode.Breakpoint{View: func() giode.Element {
+			return <row style={{Gap: theme.S3, Width: -1, Wrap: giode.WrapNoWrap}}>
+				       <box style={{FlexGrow: 1}}>
+					       {frame("Source", before)}
+				       </box>
+				       <box style={{FlexGrow: 1}}>
+					       {frame("Encoded", after)}
+				       </box>
+			       </row>
+		}},
+	)
+}

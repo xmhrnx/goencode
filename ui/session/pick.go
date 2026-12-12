@@ -1,4 +1,3 @@
-// Package session connects the views to the store and native window services.
 package session
 
 import (
@@ -17,21 +16,18 @@ import (
 func (e *Env) AddFiles() {
 	go func() {
 		if paths, ok, err := platform.NativePickFiles("Add media files", "Video and audio", jobs.MediaExtensions); ok {
-			switch {
-			case err == nil:
-				e.App.Post(func() { e.Store.AddPaths(paths) })
-			case !errors.Is(err, platform.ErrPickCanceled):
-				e.App.Post(func() { e.Store.Toast(store.ToastError, "Couldn't open the picker: "+err.Error()) })
-			}
+			e.acceptPaths(paths, err)
 			return
 		}
 		// Android's picker takes one file at a time: gioui.org/x/explorer
 		// has no multiple choice there.
 		files, err := files.Pick(e.Ctx, e.App, files.PickOptions{Types: pickerTypes(), Multiple: !mobile()})
 		if err != nil {
-			if !errors.Is(err, giode.ErrCanceled) {
-				e.App.Post(func() { e.Store.Toast(store.ToastError, "Couldn't open the picker: "+err.Error()) })
+			if errors.Is(err, giode.ErrCanceled) || e.Ctx.Err() != nil {
+				return
 			}
+			paths, err := platform.FallbackPickFiles(e.Ctx, jobs.MediaExtensions, err)
+			e.acceptPaths(paths, err)
 			return
 		}
 		picked := make([]store.PickedFile, len(files))
@@ -70,4 +66,13 @@ func (e *Env) PickOutputDir() {
 			e.Store.Update(func(s *settings.Settings) { s.Output.Dir = dir })
 		})
 	}()
+}
+
+func (e *Env) acceptPaths(paths []string, err error) {
+	switch {
+	case err == nil:
+		e.App.Post(func() { e.Store.AddPaths(paths) })
+	case !errors.Is(err, platform.ErrPickCanceled) && e.Ctx.Err() == nil:
+		e.App.Post(func() { e.Store.Toast(store.ToastError, "Couldn't open the picker: "+err.Error()) })
+	}
 }
