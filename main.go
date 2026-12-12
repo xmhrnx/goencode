@@ -13,6 +13,7 @@ import (
 
 	"github.com/xmhrnx/goencode/internal/store"
 	"github.com/xmhrnx/goencode/ui/icons"
+	"github.com/xmhrnx/goencode/ui/session"
 	"github.com/xmhrnx/goencode/ui/theme"
 	"github.com/xmhrnx/goencode/ui/views"
 )
@@ -57,7 +58,7 @@ func main() {
 
 	st = store.New(ctx, storeHost{app})
 	theme.Apply(st.Prefs.Theme)
-	env := &views.Env{Store: st, App: app, Ctx: ctx}
+	env := &session.Env{Store: st, App: app, Ctx: ctx}
 	root := views.NewApp(env)
 	// Files passed on the command line ("Open with GoEncode") join the batch.
 	if len(os.Args) > 1 {

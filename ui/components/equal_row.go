@@ -7,7 +7,6 @@ import (
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
-
 	"github.com/xmhrnx/giode/v2"
 )
 
