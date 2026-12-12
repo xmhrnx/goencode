@@ -1,9 +1,9 @@
 package main
 
 import (
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/notification"
-	"github.com/xmhrnx/giode/system/power"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/notification"
+	"github.com/xmhrnx/giode/v2/system/power"
 )
 
 // storeHost gives the store the app's notifications and keep-alive, which

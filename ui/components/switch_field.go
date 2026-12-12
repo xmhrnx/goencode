@@ -3,8 +3,8 @@ package components
 import (
 	"gioui.org/layout"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/toggle"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/toggle"
 )
 
 type switchField struct {

@@ -3,8 +3,8 @@ package views
 import (
 	"gioui.org/layout"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/scroll"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/scroll"
 
 	"github.com/xmhrnx/goencode/ui/components"
 	"github.com/xmhrnx/goencode/ui/theme"

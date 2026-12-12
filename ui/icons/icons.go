@@ -6,7 +6,7 @@ package icons
 import (
 	_ "embed"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // Logo is the app icon at 256×256, shown in the header.

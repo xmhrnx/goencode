@@ -1,7 +1,7 @@
 package components
 
 import (
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 
 	"github.com/xmhrnx/goencode/internal/jobs"
 )

@@ -6,8 +6,8 @@ import (
 
 	"gioui.org/layout"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/ui/components/slider"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/components/slider"
 
 	"github.com/xmhrnx/goencode/ui/theme"
 )

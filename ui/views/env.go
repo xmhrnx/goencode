@@ -8,9 +8,9 @@ import (
 	"errors"
 	"runtime"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/system/files"
-	"github.com/xmhrnx/giode/system/share"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/files"
+	"github.com/xmhrnx/giode/v2/system/share"
 
 	"github.com/xmhrnx/goencode/internal/jobs"
 	"github.com/xmhrnx/goencode/internal/platform"
