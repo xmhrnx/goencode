@@ -142,9 +142,8 @@ func MakePlan(info *ffmpeg.MediaInfo, s Settings, caps *ffmpeg.Capabilities, pk 
 	if c.Holds(ffmpeg.KindAudio) && s.Audio.Mode != ModeDrop {
 		for _, a := range pk.apply(ffmpeg.KindAudio, info.StreamsOf(ffmpeg.KindAudio), s) {
 			sp := StreamPlan{Stream: a}
-			needsEncode := s.Audio.Mode == ModeEncode || s.Audio.Loudnorm
 			switch {
-			case needsEncode:
+			case s.Audio.Mode == ModeEncode:
 				sp.Action, sp.Codec, sp.Encoder = ActEncode, s.Audio.Codec, s.Audio.Encoder
 			case c.Accepts(ffmpeg.KindAudio, a.Codec):
 				sp.Action, sp.Codec = ActCopy, a.Codec

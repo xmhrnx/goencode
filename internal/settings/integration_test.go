@@ -103,7 +103,7 @@ func makeSample(t *testing.T, b ffmpeg.Binaries, dir string) string {
 	os.WriteFile(srt, []byte("1\n00:00:00,500 --> 00:00:03,500\nHello GoEncode\n\n2\n00:00:03,600 --> 00:00:05,000\nSecond line\n"), 0o644)
 	meta := filepath.Join(dir, "meta.txt")
 	os.WriteFile(meta, []byte(";FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=2500\ntitle=One\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=2500\nEND=5000\ntitle=Two\n"), 0o644)
-	out := filepath.Join(dir, "sample.mkv")
+	out := filepath.Join(dir, "sample's [test], 1.mkv")
 	cmd := exec.Command(b.FFmpeg, "-hide_banner", "-loglevel", "error",
 		"-f", "lavfi", "-i", "testsrc2=s=320x240:r=25:d=5",
 		"-f", "lavfi", "-i", "sine=f=440:d=5",

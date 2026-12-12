@@ -23,28 +23,40 @@ func OutputPath(input string, s Settings, fallbackDir string, taken func(string)
 		}
 	}
 	base := strings.TrimSuffix(filepath.Base(input), filepath.Ext(input))
-	name := base + s.Output.Suffix
+	// The suffix is part of a file name, even when pasted from a path.
+	name := base + strings.NewReplacer("/", "-", "\\", "-", ":", "-").Replace(s.Output.Suffix)
 	out := filepath.Join(dir, name+"."+c.Ext)
-	if samePath(out, input) {
+	if SamePath(out, input) {
 		name += "-1"
 		out = filepath.Join(dir, name+"."+c.Ext)
 	}
-	if s.Output.Overwrite && !samePath(out, input) && (taken == nil || !taken(out)) {
-		return out
-	}
-	for i := 2; exists(out) || (taken != nil && taken(out)); i++ {
+	overwrite := s.Output.Overwrite
+	for i := 2; ; i++ {
+		// Never follow a symlink (including a dangling one) when writing.
+		fi, err := os.Lstat(out)
+		available := err != nil || (overwrite && fi.Mode().IsRegular() && !SamePath(out, input))
+		if available && (taken == nil || !taken(out)) {
+			return out
+		}
+		overwrite = false // Numbered alternatives must be unused.
 		out = filepath.Join(dir, fmt.Sprintf("%s (%d).%s", name, i, c.Ext))
 	}
-	return out
 }
 
-func samePath(a, b string) bool {
-	pa, _ := filepath.Abs(a)
-	pb, _ := filepath.Abs(b)
-	return strings.EqualFold(pa, pb)
-}
-
-func exists(p string) bool {
-	_, err := os.Stat(p)
-	return err == nil
+// SamePath checks both prospective names and aliases of existing files.
+func SamePath(a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	pa, errA := filepath.Abs(a)
+	pb, errB := filepath.Abs(b)
+	if errA == nil && errB == nil && strings.EqualFold(pa, pb) {
+		return true
+	}
+	fa, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+	fb, err := os.Stat(b)
+	return err == nil && os.SameFile(fa, fb)
 }

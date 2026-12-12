@@ -2,7 +2,7 @@ package settings
 
 import (
 	"fmt"
-	"runtime"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -186,7 +186,7 @@ func videoFilters(j Job, s Settings, p *Plan, hw ffmpeg.HardwareFamily, isHW boo
 			// the subtitles line up, then restore.
 			f = append(f, "setpts=PTS+"+secs(j.Window.Start)+"/TB")
 		}
-		f = append(f, fmt.Sprintf("subtitles=%s:si=%d", filterPath(j.Input), subtitleOrdinal(j.Info, p.Burn.Index)))
+		f = append(f, fmt.Sprintf("subtitles=filename=%s:si=%d", filterPath(j.Input), subtitleOrdinal(j.Info, p.Burn.Index)))
 		if j.Window.Start > 0 {
 			f = append(f, "setpts=PTS-STARTPTS")
 		}
@@ -223,11 +223,10 @@ func subtitleOrdinal(info *ffmpeg.MediaInfo, index int) int {
 
 // filterPath escapes a file path for use inside a filtergraph argument.
 func filterPath(p string) string {
-	if runtime.GOOS == "windows" || strings.Contains(p, `\`) {
-		p = strings.ReplaceAll(p, `\`, "/")
-	}
-	p = strings.NewReplacer(`'`, `\'`, ":", `\:`).Replace(p)
-	return "'" + p + "'"
+	// FFmpeg parses the filtergraph first, then the filter's options.
+	// Escape the option value, then quote it for the outer parser.
+	p = strings.NewReplacer(`\`, `\\`, `'`, `\'`, ":", `\:`).Replace(filepath.ToSlash(p))
+	return "'" + strings.ReplaceAll(p, `'`, `'\''`) + "'"
 }
 
 func rcDefault(rc *catalog.RateControl) float64 {

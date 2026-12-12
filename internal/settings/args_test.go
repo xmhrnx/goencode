@@ -214,3 +214,23 @@ func TestPresetsNormalize(t *testing.T) {
 		}
 	}
 }
+
+func TestAudioCopyIgnoresHiddenLoudnessSetting(t *testing.T) {
+	caps := testCaps()
+	s := Default()
+	s.Audio.Loudnorm = true
+	s.Audio.Mode = ModeCopy
+	s.Audio.CopyFallback = false
+	s = Normalize(s, caps)
+
+	args, plan, _, err := Args(Job{Input: "in.mkv", Info: testInfo(), Output: "out.mp4"}, s, caps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Audio) != 2 || plan.Audio[0].Action != ActDrop || plan.Audio[1].Action != ActCopy {
+		t.Fatalf("audio plan = %+v, want PCM dropped and AAC copied", plan.Audio)
+	}
+	if a := joined(args); strings.Contains(a, "loudnorm") || !strings.Contains(a, "-map 0:2 -c:a:0 copy") {
+		t.Errorf("audio unexpectedly re-encoded: %s", a)
+	}
+}
