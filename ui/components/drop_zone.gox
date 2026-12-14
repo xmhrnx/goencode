@@ -28,25 +28,22 @@ func DropZone(p DropZoneProps) giode.Element {
 		headline = "Drop video or audio files here"
 		sub = "Or folders — every media file inside is added. Any format ffmpeg reads."
 	}
-	buttons := []giode.Element{
-		Button("dz-add", ButtonSpec{Label: "Choose files", Icon: "plus", Kind: Primary, OnClick: p.OnAdd}),
-	}
-	if p.CanAddDir {
-		buttons = append(buttons, Button("dz-folder", ButtonSpec{Label: "Add folder", Icon: "folder", Kind: Secondary, OnClick: p.OnAddFolder}))
-	}
-	return <box style={{Width: -1, Height: -1, Padding: giode.UniformInset(theme.S6)}}>
+	return <box style={{Width: "fill", Height: "fill", Padding: 24}}>
 		       <stack style={{
-			       Width: -1, Height: -1, MinHeight: 280, Align: giode.AlignCenter, Justify: giode.JustifyCenter, Gap: theme.S4,
-			       BorderColor: border, BorderWidth: 2, BorderRadius: theme.RadiusXl, Background: bg, Padding: giode.UniformInset(theme.S8),
+			       Width: "fill", Height: "fill", MinHeight: 280, Align: "center", Justify: "center", Gap: theme.S4,
+			       BorderColor: border, BorderWidth: 2, BorderRadius: theme.RadiusXl, Background: bg, Padding: 32,
 		       }}>
 			       <box style={{Width: 76, Height: 76, BorderRadius: 24, BackgroundGradient: theme.Gradient(135),
-				       Align: giode.AlignCenter, Justify: giode.JustifyCenter, BoxShadow: giode.BoxShadow{Y: 10, Blur: 30, Color: "#7C5CFF66"}}}>
-				       <icon props={"upload"} style={{Width: 34, Color: "#FFFFFF"}} />
+				       Align: "center", Justify: "center", BoxShadow: "0 10 30 #7C5CFF66"}}>
+				       <icon style={{Width: 34, Color: "#FFFFFF"}}>upload</icon>
 			       </box>
-			       <text props={headline} style={theme.Title.With(giode.Styles{FontSize: 18, TextAlign: giode.TextAlignCenter})} />
-			       <text props={sub} style={theme.Caption.With(giode.Styles{TextAlign: giode.TextAlignCenter, MaxWidth: 380})} />
-			       <row style={{Gap: theme.S3, Justify: giode.JustifyCenter}}>
-				       {...buttons}
+			       <text style={{FontSize: 18, Color: "theme.text", FontWeight: "semibold", TextAlign: "center"}}>{headline}</text>
+			       <text style={{FontSize: 12, Color: "theme.muted", TextAlign: "center", MaxWidth: 380}}>{sub}</text>
+			       <row style={{Gap: theme.S3, Justify: "center"}}>
+				       <Button key="dz-add" label="Choose files" icon="plus" kind={Primary} onClick={p.OnAdd} />
+				       <visible if={p.CanAddDir}>
+					       <Button key="dz-folder" label="Add folder" icon="folder" kind={Secondary} onClick={p.OnAddFolder} />
+				       </visible>
 			       </row>
 		       </stack>
 	       </box>

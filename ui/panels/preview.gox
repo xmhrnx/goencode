@@ -42,7 +42,7 @@ func (p *PreviewPanel) View() giode.Element {
 		}
 	}
 	if it == nil || it.Info == nil {
-		return <text props={"Add a file to preview."} style={theme.Body} />
+		return <text style={theme.Body}>Add a file to preview.</text>
 	}
 	pv := &s.Preview
 	length := time.Duration(p.length) * time.Second
@@ -58,65 +58,96 @@ func (p *PreviewPanel) View() giode.Element {
 		}
 	}
 	running := pv.State == store.PreviewRunning
-	rows := []giode.Element{
-		<text props={"Encodes a few seconds with the current settings, so you can judge quality, speed and size before the whole batch."} style={theme.Caption} />,
-	}
-	if len(values) > 1 {
-		rows = append(rows, <fields.OptionRow>
-			                    <text props={"File"} style={theme.Label} />
-			                    <fields.Select props={"pv-file", labels, values, strconv.Itoa(it.ID), func(v string) { s.Selected, _ = strconv.Atoi(v) }} />
-		                    </fields.OptionRow>)
-	}
-	if latest >= time.Second {
-		rows = append(rows,
-			<stack style={{Gap: theme.S2, Width: -1}}>
-				<fields.InfoLabel props={"pv-at", "Start at", "Where in the file the clip begins. Pick a busy, detailed scene: it's where encoders struggle first."} />
-				<fields.Slider props={"pv-at", p.at, fields.SliderSpec{Min: 0, Max: 1, Step: 0.001,
-					Format:    func(v float64) string { return ffmpeg.FormatDuration(startAt(v)) },
-					LeftLabel: "0:00", RightLabel: ffmpeg.FormatDuration(startAt(1))}, func(v float64) { p.at = v }} />
-			</stack>)
-	} else if it.Info.Duration > 0 {
-		rows = append(rows, <text props={"Preview starts at the beginning of this clip."} style={theme.Caption} />)
-	}
-	rows = append(rows,
-		<fields.OptionRow>
-			<fields.InfoLabel props={"pv-len", "Length", "How many seconds to encode. Longer clips predict the full size more accurately."} />
-			<box style={{Width: -1}}>
-				<fields.Segmented props={"pv-len", []string{"5 s", "10 s", "30 s", "60 s"}, []string{"5", "10", "30", "60"}, nil, strconv.Itoa(p.length), func(v string) { p.length, _ = strconv.Atoi(v) }} />
-			</box>
-		</fields.OptionRow>,
-	)
-
-	if running {
-		rows = append(rows, <stack style={{Gap: 6, Width: -1}}>
-			                    <row style={{Width: -1, Wrap: giode.WrapNoWrap}}>
-				                    <box style={{FlexGrow: 1}}>
-					                    <text props={"Encoding preview…"} style={theme.Label} />
-				                    </box>
-				                    <text props={fmt.Sprintf("%.0f%%", pv.Progress.Fraction*100)} style={theme.Label} />
-			                    </row>
-			                    <components.ProgressBar props={pv.Progress.Fraction, 6} />
-		                    </stack>,
-			<components.Button props={"pv-cancel", components.ButtonSpec{Label: "Cancel", Icon: "x", Kind: components.Secondary, OnClick: s.CancelPreview}} />)
-	} else {
-		label := "Encode preview"
-		if pv.State == store.PreviewDone && pv.ItemID == it.ID {
-			label = "Encode again"
-		}
-		id := it.ID
-		rows = append(rows, <components.Button props={"pv-run", components.ButtonSpec{Label: label, Icon: "play", Kind: components.Primary,
-			                    OnClick: func() { s.StartPreview(id, startAt(p.at), length) }}} />)
+	id := it.ID
+	done := pv.State == store.PreviewDone && pv.ItemID == id
+	label := "Encode preview"
+	if done {
+		label = "Encode again"
 	}
 
-	if pv.ItemID == it.ID {
-		switch pv.State {
-		case store.PreviewFailed:
-			rows = append(rows, <components.Notice props={"danger", "alert", pv.Err} />)
-		case store.PreviewDone:
-			rows = append(rows, p.results(it.Info.Size)...)
-		}
-	}
-	return <stack style={{Gap: theme.S4, Width: -1}}>
-		       {...rows}
+	selectFile := func(v string) { s.Selected, _ = strconv.Atoi(v) }
+	setStart := func(v float64) { p.at = v }
+	lengths := []string{"5", "10", "30", "60"}
+	setLength := func(v string) { p.length, _ = strconv.Atoi(v) }
+	startPreview := func() { s.StartPreview(id, startAt(p.at), length) }
+	startSpec := fields.SliderSpec{Min: 0, Max: 1, Step: 0.001,
+		Format:    func(v float64) string { return ffmpeg.FormatDuration(startAt(v)) },
+		LeftLabel: "0:00", RightLabel: ffmpeg.FormatDuration(startAt(1))}
+	return <stack style={{Gap: theme.S4, Width: "fill"}}>
+		       <text style={theme.Caption}>Encodes a few seconds with the current settings, so you can judge quality, speed and size before the whole batch.</text>
+		       <visible if={len(values) > 1}>
+			       <fields.OptionRow>
+				       <text style={theme.Label}>File</text>
+				       <fields.Select
+					       key="pv-file"
+					       labels={labels}
+					       values={values}
+					       current={strconv.Itoa(it.ID)}
+					       onChange={selectFile}
+				       />
+			       </fields.OptionRow>
+		       </visible>
+		       <visible if={latest >= time.Second}>
+			       <stack style={{Gap: theme.S2, Width: "fill"}}>
+				       <fields.InfoLabel
+					       key="pv-at"
+					       label="Start at"
+					       help="Where in the file the clip begins. Pick a busy, detailed scene: it's where encoders struggle first."
+				       />
+				       <fields.Slider
+					       key="pv-at"
+					       value={p.at}
+					       spec={startSpec}
+					       onChange={setStart}
+				       />
+			       </stack>
+		       </visible>
+		       <visible if={latest < time.Second && it.Info.Duration > 0}>
+			       <text style={theme.Caption}>Preview starts at the beginning of this clip.</text>
+		       </visible>
+		       <fields.OptionRow>
+			       <fields.InfoLabel
+				       key="pv-len"
+				       label="Length (seconds)"
+				       help="How many seconds to encode. Longer clips predict the full size more accurately."
+			       />
+			       <box style={{Width: "fill"}}>
+				       <fields.Segmented
+					       key="pv-len"
+					       labels={lengths}
+					       values={lengths}
+					       icons={nil}
+					       current={strconv.Itoa(p.length)}
+					       onChange={setLength}
+				       />
+			       </box>
+		       </fields.OptionRow>
+		       <visible if={running}>
+			       <stack style={{Gap: 6, Width: "fill"}}>
+				       <row style={{Width: "fill", Wrap: "nowrap"}}>
+					       <box style={{FlexGrow: 1}}>
+						       <text style={theme.Label}>Encoding preview…</text>
+					       </box>
+					       <text style={theme.Label}>{fmt.Sprintf("%.0f%%", pv.Progress.Fraction*100)}</text>
+				       </row>
+				       <components.ProgressBar fraction={pv.Progress.Fraction} height={6} />
+			       </stack>
+			       <components.Button key="pv-cancel" label="Cancel" icon="x" kind={components.Secondary} onClick={s.CancelPreview} />
+		       </visible>
+		       <visible if={!running}>
+			       <components.Button
+				       key="pv-run"
+				       label={label}
+				       icon="play"
+				       kind={components.Primary}
+				       onClick={startPreview}
+			       />
+		       </visible>
+		       <visible if={pv.ItemID == id && pv.State == store.PreviewFailed}>
+			       <components.Notice tone="danger" icon="alert" text={pv.Err} />
+		       </visible>
+		       <visible if={done}>
+			       <p.results sourceSize={it.Info.Size} />
+		       </visible>
 	       </stack>
 }

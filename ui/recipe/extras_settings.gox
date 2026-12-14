@@ -14,14 +14,30 @@ import (
 func ExtrasSettings(env *session.Env) giode.Element {
 	s := env.Store
 	st := s.Settings
-	return <components.SectionCard props={"bookmark", "Chapters & metadata", "What travels with the streams", nil}>
+
+	keepChapters := func(on bool) { s.Update(func(x *settings.Settings) { x.Chapters.Keep = on }) }
+	keepMetadata := func(on bool) { s.Update(func(x *settings.Settings) { x.Metadata.Keep = on }) }
+	return <components.SectionCard
+		       icon="bookmark"
+		       title="Chapters & metadata"
+		       subtitle="What travels with the streams"
+		       trailing={nil}
+	       >
 		       <fields.OptionRow>
-			       <fields.InfoLabel props={"x-chapters", "Keep chapters", catalog.HelpChapters()} />
-			       <fields.Switch props={"x-chapters", st.Chapters.Keep, func(on bool) { s.Update(func(x *settings.Settings) { x.Chapters.Keep = on }) }} />
+			       <fields.InfoLabel key="x-chapters" label="Keep chapters" help={catalog.HelpChapters()} />
+			       <fields.Switch
+				       key="x-chapters"
+				       on={st.Chapters.Keep}
+				       onChange={keepChapters}
+			       />
 		       </fields.OptionRow>
 		       <fields.OptionRow>
-			       <fields.InfoLabel props={"x-meta", "Keep metadata", catalog.HelpMetadata()} />
-			       <fields.Switch props={"x-meta", st.Metadata.Keep, func(on bool) { s.Update(func(x *settings.Settings) { x.Metadata.Keep = on }) }} />
+			       <fields.InfoLabel key="x-meta" label="Keep metadata" help={catalog.HelpMetadata()} />
+			       <fields.Switch
+				       key="x-meta"
+				       on={st.Metadata.Keep}
+				       onChange={keepMetadata}
+			       />
 		       </fields.OptionRow>
 	       </components.SectionCard>
 }

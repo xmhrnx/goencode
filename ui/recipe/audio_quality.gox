@@ -11,7 +11,7 @@ import (
 	"github.com/xmhrnx/goencode/ui/theme"
 )
 
-func audioQualityRows(env *session.Env) []giode.Element {
+func audioQuality(env *session.Env) giode.Element {
 	s := env.Store
 	st := s.Settings
 	p := s.AudioProfile()
@@ -19,29 +19,54 @@ func audioQualityRows(env *session.Env) []giode.Element {
 	if rc == nil {
 		return nil
 	}
-	var rows []giode.Element
-	if labels, values := rateChoices(p); len(values) > 1 {
-		rows = append(rows, <fields.OptionRow>
-			                    <fields.InfoLabel props={"a-rc", "Rate control", catalog.HelpRateControl(p.Label)} />
-			                    <fields.Select props={"a-rc/"+st.Audio.Encoder, labels, values, rc.ID, s.SetAudioRateControl} />
-		                    </fields.OptionRow>)
+	labels, values := rateChoices(p)
+	quality := rateSlider(rc)
+	quality.Hint = markFor(rc, st.Audio.Quality)
+	bitrate := fields.SliderSpec{
+		Min: rc.Min, Max: min(rc.Max, 640), Step: rc.Step,
+		Format: kbps, LeftLabel: "Smaller file", RightLabel: "Higher quality",
 	}
-	switch {
-	case rc.None:
-		rows = append(rows, <components.Notice props={"info", "info", rc.Help} />)
-	case rc.Bitrate:
-		rows = append(rows, <stack style={{Gap: theme.S2, Width: -1}}>
-			                    <fields.InfoLabel props={"a-bitrate/"+st.Audio.Encoder, "Bitrate", rc.Help} />
-			                    <fields.Slider props={"a-bitrate/"+st.Audio.Encoder, float64(st.Audio.Bitrate), fields.SliderSpec{Min: rc.Min, Max: min(rc.Max, 640), Step: rc.Step, Format: kbps, LeftLabel: "Smaller file", RightLabel: "Higher quality",
-				                    Hint: markFor(rc, float64(st.Audio.Bitrate))}, func(v float64) { s.Update(func(x *settings.Settings) { x.Audio.Bitrate = int(v) }) }} />
-		                    </stack>)
-	default:
-		spec := rateSlider(rc)
-		spec.Hint = markFor(rc, st.Audio.Quality)
-		rows = append(rows, <stack style={{Gap: theme.S2, Width: -1}}>
-			                    <fields.InfoLabel props={"a-quality/"+st.Audio.Encoder, "Quality", rc.Help} />
-			                    <fields.Slider props={"a-quality/"+st.Audio.Encoder+"/"+rc.ID, st.Audio.Quality, spec, func(v float64) { s.Update(func(x *settings.Settings) { x.Audio.Quality = v }) }} />
-		                    </stack>)
-	}
-	return rows
+	bitrate.Hint = markFor(rc, float64(st.Audio.Bitrate))
+
+	setBitrate := func(v float64) { s.Update(func(x *settings.Settings) { x.Audio.Bitrate = int(v) }) }
+	setQuality := func(v float64) { s.Update(func(x *settings.Settings) { x.Audio.Quality = v }) }
+	return <stack style={{Gap: theme.S3, Width: "fill"}}>
+		       <visible if={len(values) > 1}>
+			       <fields.OptionRow>
+				       <fields.InfoLabel key="a-rc" label="Rate control" help={catalog.HelpRateControl(p.Label)} />
+				       <fields.Select
+					       key={"a-rc/" + st.Audio.Encoder}
+					       labels={labels}
+					       values={values}
+					       current={rc.ID}
+					       onChange={s.SetAudioRateControl}
+				       />
+			       </fields.OptionRow>
+		       </visible>
+		       <visible if={rc.None}>
+			       <components.Notice tone="info" icon="info" text={rc.Help} />
+		       </visible>
+		       <visible if={!rc.None && rc.Bitrate}>
+			       <stack style={{Gap: theme.S2, Width: "fill"}}>
+				       <fields.InfoLabel key={"a-bitrate/" + st.Audio.Encoder} label="Bitrate" help={rc.Help} />
+				       <fields.Slider
+					       key={"a-bitrate/" + st.Audio.Encoder}
+					       value={float64(st.Audio.Bitrate)}
+					       spec={bitrate}
+					       onChange={setBitrate}
+				       />
+			       </stack>
+		       </visible>
+		       <visible if={!rc.None && !rc.Bitrate}>
+			       <stack style={{Gap: theme.S2, Width: "fill"}}>
+				       <fields.InfoLabel key={"a-quality/" + st.Audio.Encoder} label="Quality" help={rc.Help} />
+				       <fields.Slider
+					       key={"a-quality/" + st.Audio.Encoder + "/" + rc.ID}
+					       value={st.Audio.Quality}
+					       spec={quality}
+					       onChange={setQuality}
+				       />
+			       </stack>
+		       </visible>
+	       </stack>
 }

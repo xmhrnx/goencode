@@ -52,7 +52,9 @@ internal/
 ## UI conventions
 
 - **One component per file.** Keep each view in its own `.gox` file in the relevant
-  feature package. Pure helpers and low-level Gio layout code can stay in `.go` files.
+  feature package. Build the view with named GOX attributes and nested tags.
+  Use `<visible>` for conditional children and `{...rows}` for dynamic lists.
+  Prepare state, data and named callbacks before the markup. Keep pure helpers in Go.
   Format with `giode fmt -w .` and run `giode test -vet=all ./...` to include the GOX views.
 - **giode rebuilds the view every frame.**
   - Plain constructors (`SectionCard`, `Pill`) are cheap.

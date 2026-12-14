@@ -13,25 +13,31 @@ func (l *FileList) cards() giode.Element {
 	sel := s.SelectedItem()
 	cards := make([]giode.Element, 0, len(s.Items))
 	for _, it := range s.Items {
-		cards = append(cards, <media.FileCard props={media.FileCardProps{
-			                      Item:     it,
-			                      Plan:     s.Plan(it),
-			                      Selected: sel != nil && sel.ID == it.ID && len(s.Items) > 1,
-			                      Compact:  l.compact,
-			                      CanOpen:  platform.CanOpen(it.Output),
-			                      CanShow:  l.env.Desktop(),
-			                      OnSelect: func() { s.Selected = it.ID },
-			                      OnRemove: func() { giode.AfterLayout(func() { s.Remove(it.ID) }) },
-			                      OnCancel: func() { s.Cancel(it.ID) },
-			                      OnOpen:   func() { l.env.Open(it.Output) },
-			                      OnReveal: func() { l.env.Reveal(it.Output) },
-		                      }} />)
+
+		selectFile := func() { s.Selected = it.ID }
+		remove := func() { giode.AfterLayout(func() { s.Remove(it.ID) }) }
+		cancel := func() { s.Cancel(it.ID) }
+		openFile := func() { l.env.Open(it.Output) }
+		reveal := func() { l.env.Reveal(it.Output) }
+		cards = append(cards, <media.FileCard
+			                      item={it}
+			                      plan={s.Plan(it)}
+			                      selected={sel != nil && sel.ID == it.ID && len(s.Items) > 1}
+			                      compact={l.compact}
+			                      canOpen={platform.CanOpen(it.Output)}
+			                      canShow={l.env.Desktop()}
+			                      onSelect={selectFile}
+			                      onRemove={remove}
+			                      onCancel={cancel}
+			                      onOpen={openFile}
+			                      onReveal={reveal}
+		                      />)
 	}
 	pad := giode.Inset{Top: theme.S1, Right: theme.S4, Bottom: theme.S5, Left: theme.S5}
 	if l.compact {
 		pad = giode.Inset{Top: theme.S1, Right: theme.S3, Bottom: theme.S4, Left: theme.S3}
 	}
-	return <stack style={{Gap: theme.S2 + 2, Width: -1, Padding: pad}}>
+	return <stack style={{Gap: theme.S2 + 2, Width: "fill", Padding: pad}}>
 		       {...cards}
 	       </stack>
 }

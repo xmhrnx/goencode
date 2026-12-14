@@ -19,11 +19,12 @@ type textField struct {
 func TextInput(key any, value, placeholder string, onChange func(string)) giode.Element {
 	f := giode.Keyed("text", key, func() *textField {
 		f := &textField{}
-		f.in = <giode.Input.Text props={placeholder} style={theme.Field().With(giode.Styles{Padding: giode.SymmetricInset(10, 7)})} />.
-			OnChange(func(t string) {
-				f.shown = t
-				f.onChange(t)
-			})
+
+		change := func(t string) {
+			f.shown = t
+			f.onChange(t)
+		}
+		f.in = <giode.Input.Text placeholder={placeholder} style={theme.TextField()} onChange={change} />
 		f.in.SetText(value)
 		f.shown = value
 		return f

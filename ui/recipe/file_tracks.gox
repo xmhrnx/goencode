@@ -11,7 +11,6 @@ import (
 	"github.com/xmhrnx/goencode/ui/fields"
 	"github.com/xmhrnx/goencode/ui/media"
 	"github.com/xmhrnx/goencode/ui/session"
-	"github.com/xmhrnx/goencode/ui/theme"
 )
 
 // FileTracks lists the selected file's audio or subtitle tracks with a
@@ -47,23 +46,38 @@ func FileTracks(env *session.Env, kind ffmpeg.MediaKind) giode.Element {
 	sub := it.Name + " · picked by the track rule"
 	if it.Picks.Of(kind) != nil {
 		sub = it.Name + " · chosen by hand"
-		trailing = <components.Button props={fmt.Sprint("tracks-reset", kind, it.ID), components.ButtonSpec{Label: "Use rule", Icon: "retry", Kind: components.Ghost, Small: true,
-			           Tooltip: "Keep the tracks the track rule picks", OnClick: func() { s.ResetTracks(it, kind) }}} />
+
+		resetTracks := func() { s.ResetTracks(it, kind) }
+		trailing = <components.Button
+			           key={fmt.Sprint("tracks-reset", kind, it.ID)}
+			           label="Use rule"
+			           icon="retry"
+			           kind={components.Ghost}
+			           small
+			           tooltip="Keep the tracks the track rule picks"
+			           onClick={resetTracks}
+		           />
 	}
 
 	rows := make([]giode.Element, 0, len(tracks))
 	for n, st := range tracks {
-		label := <stack style={{Gap: 2}}>
-			         <text props={fmt.Sprintf("%d. %s", n+1, media.Language(st.Language))} style={{FontSize: 13, Color: "theme.text"}} />
-			         <text props={media.TrackLabel(st)} style={theme.Caption.With(giode.Styles{TextOverflow: giode.TextOverflowEllipsis})} />
-		         </stack>
+
 		index := st.Index
+
+		pickTrack := func(on bool) { s.PickTrack(it, kind, index, on) }
 		rows = append(rows, <fields.OptionRow>
-			                    {label}
-			                    <fields.Switch props={fmt.Sprint("track", kind, it.ID, index), kept[index], func(on bool) { s.PickTrack(it, kind, index, on) }} />
+			                    <stack style={{Gap: 2}}>
+				                    <text style={{FontSize: 13, Color: "theme.text"}}>{fmt.Sprintf("%d. %s", n+1, media.Language(st.Language))}</text>
+				                    <text style={{FontSize: 12, Color: "theme.muted", TextOverflow: "ellipsis"}}>{media.TrackLabel(st)}</text>
+			                    </stack>
+			                    <fields.Switch
+				                    key={fmt.Sprint("track", kind, it.ID, index)}
+				                    on={kept[index]}
+				                    onChange={pickTrack}
+			                    />
 		                    </fields.OptionRow>)
 	}
-	return <components.SectionCard props={"layers", noun+" tracks", sub, trailing}>
+	return <components.SectionCard icon="layers" title={noun + " tracks"} subtitle={sub} trailing={trailing}>
 		       {...rows}
 	       </components.SectionCard>
 }

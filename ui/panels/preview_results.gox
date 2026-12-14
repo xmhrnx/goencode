@@ -13,7 +13,7 @@ import (
 	"github.com/xmhrnx/goencode/ui/theme"
 )
 
-func (p *PreviewPanel) results(sourceSize int64) []giode.Element {
+func (p *PreviewPanel) results(sourceSize int64) giode.Element {
 	env := p.env
 	pv := &env.Store.Preview
 	speed := "—"
@@ -25,30 +25,46 @@ func (p *PreviewPanel) results(sourceSize int64) []giode.Element {
 		ratio = fmt.Sprintf("%.0f%% of the source", float64(pv.Projected)/float64(sourceSize)*100)
 	}
 	out := pv.Output
-	actions := []giode.Element{}
-	if platform.CanOpen(out) {
-		actions = append(actions, <components.Button props={"pv-open", components.ButtonSpec{Label: "Play clip", Icon: "play", Kind: components.Secondary, Small: true,
-			                          OnClick: func() { env.Open(out) }}} />)
-	}
 	shareLabel := "Show in folder"
 	if !env.Desktop() {
 		shareLabel = "Share clip"
 	}
-	actions = append(actions, <components.Button props={"pv-share", components.ButtonSpec{Label: shareLabel, Icon: "share", Kind: components.Ghost, Small: true,
-		                          OnClick: func() { env.Reveal(out) }}} />)
 
-	rows := []giode.Element{
-		<row style={{Gap: theme.S2, Width: -1}}>
-			<components.StatTile props={"gauge", "Speed", speed, "of real time"} />
-			<components.StatTile props={"file", "Clip size", store.FormatBytes(pv.Size), ffmpeg.FormatDuration(pv.Length)} />
-			<components.StatTile props={"layers", "Full file ≈", store.FormatBytes(pv.Projected), ratio} />
-		</row>,
-	}
-	if pv.Before != nil || pv.After != nil {
-		rows = append(rows, <media.CompareView props={pv.Before, pv.After} />)
-	}
-	rows = append(rows, <row style={{Gap: theme.S2}}>
-		                    {...actions}
-	                    </row>)
-	return rows
+	openPreview := func() { env.Open(out) }
+	revealPreview := func() { env.Reveal(out) }
+	return <stack style={{Gap: theme.S4, Width: "fill"}}>
+		       <row style={{Gap: theme.S2, Width: "fill"}}>
+			       <components.StatTile icon="gauge" label="Speed" value={speed} hint="of real time" />
+			       <components.StatTile
+				       icon="file"
+				       label="Clip size"
+				       value={store.FormatBytes(pv.Size)}
+				       hint={ffmpeg.FormatDuration(pv.Length)}
+			       />
+			       <components.StatTile icon="layers" label="Full file ≈" value={store.FormatBytes(pv.Projected)} hint={ratio} />
+		       </row>
+		       <visible if={pv.Before != nil || pv.After != nil}>
+			       <media.CompareView before={pv.Before} after={pv.After} />
+		       </visible>
+		       <row style={{Gap: theme.S2}}>
+			       <visible if={platform.CanOpen(out)}>
+				       <components.Button
+					       key="pv-open"
+					       label="Play clip"
+					       icon="play"
+					       kind={components.Secondary}
+					       small
+					       onClick={openPreview}
+				       />
+			       </visible>
+			       <components.Button
+				       key="pv-share"
+				       label={shareLabel}
+				       icon="share"
+				       kind={components.Ghost}
+				       small
+				       onClick={revealPreview}
+			       />
+		       </row>
+	       </stack>
 }

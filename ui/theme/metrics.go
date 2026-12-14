@@ -1,6 +1,9 @@
 package theme
 
-import "github.com/xmhrnx/giode/v2"
+import (
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
+)
 
 // Spacing scale in dp.
 const (
@@ -62,4 +65,30 @@ func Field() giode.Styles {
 		Color:        "theme.text",
 		FontSize:     13,
 	}
+}
+
+// Panel fills its column and spaces the contents of a card.
+func Panel(gap properties.Gap) giode.Styles {
+	st := Card()
+	st.Width, st.Gap = -1, gap
+	return st
+}
+
+// TextField gives text and number inputs the same padding.
+func TextField() giode.Styles {
+	st := Field()
+	st.Padding = giode.SymmetricInset(10, 7)
+	return st
+}
+
+// SelectField fills the available control width.
+func SelectField() giode.Styles {
+	st := Field()
+	st.Width = -1
+	return st
+}
+
+// ScrollBar keeps the file and settings panels visually consistent.
+func ScrollBar() giode.ScrollBar {
+	return giode.ScrollBar{Width: 6, ThumbColor: Subtle, AutoHide: true}
 }

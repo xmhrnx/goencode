@@ -36,13 +36,13 @@ func Select(key any, labels, values []string, current string, onChange func(stri
 	f := giode.Keyed("select", key, func() *selectField { return &selectField{} })
 	if sig := strings.Join(labels, "\x00"); sig != f.sig || f.sel == nil {
 		f.sig = sig
-		f.sel = <Input.Select style={theme.Field().With(giode.Styles{Width: -1})} options={labels} />.
-			Sheet(sheet).
-			OnChange(func(i int) {
-				if i >= 0 && i < len(f.values) && f.onChange != nil {
-					f.onChange(f.values[i])
-				}
-			})
+
+		change := func(i int) {
+			if i >= 0 && i < len(f.values) && f.onChange != nil {
+				f.onChange(f.values[i])
+			}
+		}
+		f.sel = <Input.Select style={theme.SelectField()} options={labels} sheet={sheet} onChange={change} />
 	}
 	f.values, f.onChange = values, onChange
 	for i, v := range values {

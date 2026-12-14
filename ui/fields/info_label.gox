@@ -25,19 +25,21 @@ type infoLabel struct {
 func InfoLabel(key any, label, help string) giode.Element {
 	l := giode.Keyed("info-label", key, func() *infoLabel {
 		l := &infoLabel{}
-		l.tip = giode.Tooltip(giode.Raw(l.layoutTrigger), help, giode.Styles{
-			Background:   theme.TooltipBg,
-			Color:        "theme.text",
-			FontSize:     12.5,
-			MaxWidth:     300,
-			Padding:      giode.SymmetricInset(12, 9),
-			BorderRadius: theme.RadiusSm,
-		}).Placement(giode.PlaceAuto)
+		l.tip = <Tooltip content={help} placement={giode.PlaceAuto} style={{
+			        Background:   theme.TooltipBg,
+			        Color:        "theme.text",
+			        FontSize:     12.5,
+			        MaxWidth:     300,
+			        Padding:      "9 12",
+			        BorderRadius: theme.RadiusSm,
+		        }}>
+			        <Raw fn={l.layoutTrigger} />
+		        </Tooltip>
 		return l
 	})
 	l.label = label
 	if help == "" {
-		return <text props={label} style={theme.Label} />
+		return <text style={theme.Label}>{label}</text>
 	}
 	l.tip.SetContent(help)
 	return l.tip
@@ -49,8 +51,9 @@ func (l *infoLabel) layoutTrigger(gtx layout.Context) layout.Dimensions {
 	if l.tip.Hovered() || l.tip.Visible() {
 		iconColor, textColor = "theme.primary", "theme.primary"
 	}
-	return <row style={{Gap: 6, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Cursor: giode.CursorDefault}}>
-		       <text props={l.label} style={theme.Label.With(giode.Styles{Color: textColor})} />
-		       <icon props={"info"} style={{Width: 13, Color: iconColor}} />
-	       </row>.Layout(gtx)
+	view := <row style={{Gap: 6, Align: "center", Wrap: "nowrap", Cursor: "default"}}>
+		        <text style={{FontSize: 13, Color: textColor}}>{l.label}</text>
+		        <icon style={{Width: 13, Color: iconColor}}>info</icon>
+	        </row>
+	return view.Layout(gtx)
 }

@@ -9,33 +9,53 @@ import (
 )
 
 // headerActions builds the theme, preferences and import buttons.
-func headerActions(env *session.Env, compact bool) []giode.Element {
+func headerActions(env *session.Env, compact bool) giode.Element {
 	s := env.Store
 	themeIcon, themeTip := "moon", "Switch to dark mode"
 	if theme.IsDark() {
 		themeIcon, themeTip = "sun", "Switch to light mode"
 	}
-	actions := []giode.Element{
-		<components.Button props={"theme", components.ButtonSpec{Icon: themeIcon, Kind: components.Ghost, Tooltip: themeTip, OnClick: func() {
-			next := "dark"
-			if theme.IsDark() {
-				next = "light"
-			}
-			p := s.Prefs
-			p.Theme = next
-			s.SetPrefs(p)
-			theme.Apply(next)
-		}}} />,
-		<components.Button props={"prefs", components.ButtonSpec{Icon: "cog", Kind: components.Ghost, Tooltip: "Preferences", OnClick: env.OpenPrefs}} />,
+
+	toggleTheme := func() {
+		next := "dark"
+		if theme.IsDark() {
+			next = "light"
+		}
+		p := s.Prefs
+		p.Theme = next
+		s.SetPrefs(p)
+		theme.Apply(next)
 	}
-	if compact {
-		return append(actions, <components.Button props={"add-compact", components.ButtonSpec{Icon: "plus", Kind: components.Primary,
-			                       Tooltip: "Add files", OnClick: env.AddFiles}} />)
-	}
-	if env.Desktop() {
-		actions = append(actions, <components.Button props={"add-folder", components.ButtonSpec{Label: "Folder", Icon: "folder", Kind: components.Secondary,
-			                          Tooltip: "Add every media file in a folder", OnClick: env.AddFolder}} />)
-	}
-	return append(actions, <components.Button props={"add", components.ButtonSpec{Label: "Add files", Icon: "plus", Kind: components.Primary,
-		                       OnClick: env.AddFiles}} />)
+	return <row style={{Gap: theme.S2, Align: "center", Wrap: "nowrap"}}>
+		       <components.Button
+			       key="theme"
+			       icon={themeIcon}
+			       kind={components.Ghost}
+			       tooltip={themeTip}
+			       onClick={toggleTheme}
+		       />
+		       <components.Button key="prefs" icon="cog" kind={components.Ghost} tooltip="Preferences" onClick={env.OpenPrefs} />
+		       <visible if={compact}>
+			       <components.Button
+				       key="add-compact"
+				       icon="plus"
+				       kind={components.Primary}
+				       tooltip="Add files"
+				       onClick={env.AddFiles}
+			       />
+		       </visible>
+		       <visible if={!compact && env.Desktop()}>
+			       <components.Button
+				       key="add-folder"
+				       label="Folder"
+				       icon="folder"
+				       kind={components.Secondary}
+				       tooltip="Add every media file in a folder"
+				       onClick={env.AddFolder}
+			       />
+		       </visible>
+		       <visible if={!compact}>
+			       <components.Button key="add" label="Add files" icon="plus" kind={components.Primary} onClick={env.AddFiles} />
+		       </visible>
+	       </row>
 }

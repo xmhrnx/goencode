@@ -8,18 +8,14 @@ import (
 
 // StatTile shows one number with its label: "Projected size  1.2 GB".
 func StatTile(icon, label, value, hint string) giode.Element {
-	rows := []giode.Element{
-		<row style={{Gap: 6, Align: giode.AlignCenter}}>
-			<icon props={icon} style={{Width: 13, Color: "theme.muted"}} />
-			<text props={label} style={theme.Micro} />
-		</row>,
-		<text props={value} style={{FontSize: 18, FontWeight: giode.FontWeightBold, Color: "theme.text"}} />,
-	}
-	if hint != "" {
-		rows = append(rows, <text props={hint} style={theme.Caption} />)
-	}
-	return <stack style={{Gap: 4, FlexGrow: 1, MinWidth: 120, Padding: giode.UniformInset(theme.S3),
-		       Background: theme.Sunken, BorderRadius: theme.RadiusMd}}>
-		       {...rows}
+	return <stack style={{Gap: 4, FlexGrow: 1, MinWidth: 120, Padding: 12, Background: theme.Sunken, BorderRadius: theme.RadiusMd}}>
+		       <row style={{Gap: 6, Align: "center"}}>
+			       <icon style={{Width: 13, Color: "theme.muted"}}>{icon}</icon>
+			       <text style={theme.Micro}>{label}</text>
+		       </row>
+		       <text style={{FontSize: 18, FontWeight: "bold", Color: "theme.text"}}>{value}</text>
+		       <visible if={hint != ""}>
+			       <text style={theme.Caption}>{hint}</text>
+		       </visible>
 	       </stack>
 }

@@ -9,27 +9,41 @@ import (
 	"github.com/xmhrnx/goencode/ui/theme"
 )
 
-// trackRows picks all tracks, the first one, or tracks by language.
-func trackRows(prefix string, rule settings.TrackRule, langs string, onRule func(settings.TrackRule), onLangs func(string)) []giode.Element {
+// trackSelection picks all tracks, the first one, or tracks by language.
+func trackSelection(prefix string, rule settings.TrackRule, langs string, onRule func(settings.TrackRule), onLangs func(string)) giode.Element {
 	kind := "audio"
 	if prefix == "s" {
 		kind = "subtitle"
 	}
 	// Stacked, with the full width: "Language" doesn't fit a third of
 	// the narrow column beside the label.
-	rows := []giode.Element{
-		<stack style={{Gap: theme.S2, Width: -1}}>
-			<fields.InfoLabel props={prefix+"-tracks", "Tracks", catalog.HelpTrackSelection(kind)} />
-			<box style={{Width: -1}}>
-				<fields.Segmented props={prefix+"-tracks", []string{"All", "First", "Language"}, []string{"all", "first", "languages"}, nil, string(rule), func(v string) { onRule(settings.TrackRule(v)) }} />
-			</box>
-		</stack>,
-	}
-	if rule == settings.TracksLanguages {
-		rows = append(rows, <fields.OptionRow>
-			                    <fields.InfoLabel props={prefix+"-langs", "Languages", "Language codes to keep, separated by commas, as tagged in the file: eng, jpn, fre. If no tracks match, none of this type are kept."} />
-			                    <fields.TextInput props={prefix+"-langs", langs, "eng, jpn", onLangs} />
-		                    </fields.OptionRow>)
-	}
-	return rows
+
+	setRule := func(v string) { onRule(settings.TrackRule(v)) }
+	trackLabels := []string{"All", "First", "Language"}
+	trackValues := []string{"all", "first", "languages"}
+	return <stack style={{Gap: theme.S3, Width: "fill"}}>
+		       <stack style={{Gap: theme.S2, Width: "fill"}}>
+			       <fields.InfoLabel key={prefix + "-tracks"} label="Tracks" help={catalog.HelpTrackSelection(kind)} />
+			       <box style={{Width: "fill"}}>
+				       <fields.Segmented
+					       key={prefix + "-tracks"}
+					       labels={trackLabels}
+					       values={trackValues}
+					       icons={nil}
+					       current={string(rule)}
+					       onChange={setRule}
+				       />
+			       </box>
+		       </stack>
+		       <visible if={rule == settings.TracksLanguages}>
+			       <fields.OptionRow>
+				       <fields.InfoLabel
+					       key={prefix + "-langs"}
+					       label="Languages"
+					       help="Language codes to keep, separated by commas, as tagged in the file: eng, jpn, fre. If no tracks match, none of this type are kept."
+				       />
+				       <fields.TextInput key={prefix + "-langs"} value={langs} placeholder="eng, jpn" onChange={onLangs} />
+			       </fields.OptionRow>
+		       </visible>
+	       </stack>
 }

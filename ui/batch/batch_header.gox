@@ -29,25 +29,35 @@ func (l *FileList) header() giode.Element {
 			finished++
 		}
 	}
-	actions := []giode.Element{}
-	if finished > 0 {
-		actions = append(actions, <components.Button props={"clear-finished", components.ButtonSpec{Label: "Clear finished", Icon: "check", Kind: components.Ghost, Small: true,
-			                          OnClick: s.ClearFinished}} />)
-	}
-	actions = append(actions, <components.Button props={"clear-all", components.ButtonSpec{Icon: "trash", Kind: components.Ghost, Small: true,
-		                          Tooltip: "Remove all files", Disabled: s.Running, OnClick: s.ClearAll}} />)
-
 	pad := giode.Inset{Top: theme.S2, Right: theme.S4, Bottom: theme.S2, Left: theme.S5}
 	if l.compact {
 		pad = giode.SymmetricInset(theme.S4, theme.S2)
 	}
-	return <row style={{Width: -1, Align: giode.AlignCenter, Gap: theme.S2, Wrap: giode.WrapNoWrap, Padding: pad}}>
+	return <row style={{Width: "fill", Align: "center", Gap: theme.S2, Wrap: "nowrap", Padding: pad}}>
 		       <stack style={{FlexGrow: 1, Gap: 2}}>
-			       <text props={"Files"} style={theme.Title} />
-			       <text props={summary} style={theme.Caption} />
+			       <text style={theme.Title}>Files</text>
+			       <text style={theme.Caption}>{summary}</text>
 		       </stack>
-		       <row style={{Gap: 2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       {...actions}
+		       <row style={{Gap: 2, Align: "center", Wrap: "nowrap"}}>
+			       <visible if={finished > 0}>
+				       <components.Button
+					       key="clear-finished"
+					       label="Clear finished"
+					       icon="check"
+					       kind={components.Ghost}
+					       small
+					       onClick={s.ClearFinished}
+				       />
+			       </visible>
+			       <components.Button
+				       key="clear-all"
+				       icon="trash"
+				       kind={components.Ghost}
+				       small
+				       tooltip="Remove all files"
+				       disabled={s.Running}
+				       onClick={s.ClearAll}
+			       />
 		       </row>
 	       </row>
 }

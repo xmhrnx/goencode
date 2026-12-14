@@ -11,18 +11,18 @@ import (
 func StatusPill(s jobs.Status) giode.Element {
 	switch s {
 	case jobs.Probing:
-		return <components.Pill props={s.String(), "", "clock"} />
+		return <components.Pill text={s.String()} tone="" icon="clock" />
 	case jobs.Ready:
-		return <components.Pill props={s.String(), "info", "check"} />
+		return <components.Pill text={s.String()} tone="info" icon="check" />
 	case jobs.Queued:
-		return <components.Pill props={s.String(), "", "clock"} />
+		return <components.Pill text={s.String()} tone="" icon="clock" />
 	case jobs.Running:
-		return <components.Pill props={s.String(), "primary", "zap"} />
+		return <components.Pill text={s.String()} tone="primary" icon="zap" />
 	case jobs.Done:
-		return <components.Pill props={s.String(), "success", "check"} />
+		return <components.Pill text={s.String()} tone="success" icon="check" />
 	case jobs.Canceled:
-		return <components.Pill props={s.String(), "warning", "stop"} />
+		return <components.Pill text={s.String()} tone="warning" icon="stop" />
 	default:
-		return <components.Pill props={s.String(), "danger", "alert"} />
+		return <components.Pill text={s.String()} tone="danger" icon="alert" />
 	}
 }

@@ -23,19 +23,20 @@ func Segmented(key any, labels, values, icons []string, current string, onChange
 	f := giode.Keyed("segmented", key, func() *segmentedField { return &segmentedField{} })
 	if sig := strings.Join(labels, "\x00"); sig != f.sig || f.seg == nil {
 		f.sig = sig
-		f.seg = <Input.Segmented options={labels} />.OnChange(func(i int) {
+
+		change := func(i int) {
 			if i >= 0 && i < len(f.values) {
 				f.onChange(f.values[i])
 			}
-		})
-		f.seg.Styles(giode.Styles{Width: -1, FontSize: 12.5, Background: theme.Sunken, BorderColor: theme.Raised, Color: "theme.text"})
-		if len(icons) == len(labels) {
-			els := make([]giode.Element, len(icons))
-			for i, name := range icons {
-				els[i] = <icon props={name} style={{Width: 15}} />
-			}
-			f.seg.Icons(els...)
 		}
+		var els []giode.Element
+		if len(icons) == len(labels) {
+			els = make([]giode.Element, len(icons))
+			for i, name := range icons {
+				els[i] = <icon style={{Width: 15}}>{name}</icon>
+			}
+		}
+		f.seg = <Input.Segmented options={labels} icons={els...} styles={{Width: "fill", FontSize: 12.5, Background: theme.Sunken, BorderColor: theme.Raised, Color: "theme.text"}} onChange={change} />
 	}
 	f.values, f.onChange = values, onChange
 	for i, v := range values {

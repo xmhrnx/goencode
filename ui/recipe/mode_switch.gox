@@ -16,5 +16,17 @@ func ModeSwitch(env *session.Env, key string) giode.Element {
 	if s.Prefs.Advanced {
 		mode = "advanced"
 	}
-	return <fields.Segmented props={"mode-"+key, []string{"Simple", "Advanced"}, []string{"simple", "advanced"}, []string{"sparkle", "tune"}, mode, func(v string) { s.SetAdvanced(v == "advanced") }} />
+
+	setMode := func(v string) { s.SetAdvanced(v == "advanced") }
+	modeLabels := []string{"Simple", "Advanced"}
+	modeValues := []string{"simple", "advanced"}
+	modeIcons := []string{"sparkle", "tune"}
+	return <fields.Segmented
+		       key={"mode-" + key}
+		       labels={modeLabels}
+		       values={modeValues}
+		       icons={modeIcons}
+		       current={mode}
+		       onChange={setMode}
+	       />
 }

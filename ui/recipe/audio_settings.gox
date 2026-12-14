@@ -19,51 +19,75 @@ func AudioSettings(env *session.Env) giode.Element {
 	st := s.Settings
 	c := catalog.ContainerByID(st.Container)
 	if !c.Holds(ffmpeg.KindAudio) {
-		return <components.SectionCard props={"music", "Audio", c.Label+" has no sound", nil}>
-			       <components.Notice props={"info", "info", c.Label+" can't hold audio, so it's left out."} />
+		return <components.SectionCard icon="music" title="Audio" subtitle={c.Label + " has no sound"} trailing={nil}>
+			       <components.Notice tone="info" icon="info" text={c.Label + " can't hold audio, so it's left out."} />
 		       </components.SectionCard>
 	}
 
-	mode := <fields.Segmented props={"audio-mode", []string{"Encode", "Copy", "Off"}, []string{"encode", "copy", "drop"}, nil, string(st.Audio.Mode), func(v string) { s.Update(func(x *settings.Settings) { x.Audio.Mode = settings.StreamMode(v) }) }} />
-
-	rows := []giode.Element{mode}
-	if st.Audio.Mode != settings.ModeDrop {
-		rows = append(rows, trackRows("a", st.Audio.Tracks, st.Audio.Languages,
-			func(r settings.TrackRule) { s.Update(func(x *settings.Settings) { x.Audio.Tracks = r }) },
-			func(l string) { s.Update(func(x *settings.Settings) { x.Audio.Languages = l }) })...)
-	}
-	switch st.Audio.Mode {
-	case settings.ModeCopy:
-		rows = append(rows,
-			<components.Notice props={"success", "zap", "Audio is copied untouched."} />,
-			<fields.OptionRow>
-				<fields.InfoLabel props={"a-fallback", "Convert if it can't be copied", catalog.HelpCopyFallback("audio")} />
-				<fields.Switch props={"a-fallback", st.Audio.CopyFallback, func(on bool) { s.Update(func(x *settings.Settings) { x.Audio.CopyFallback = on }) }} />
-			</fields.OptionRow>)
-		if st.Audio.CopyFallback {
-			rows = append(rows, audioCodecRows(env)...)
-		}
-	case settings.ModeEncode:
-		rows = append(rows, audioCodecRows(env)...)
-		rows = append(rows, audioQualityRows(env)...)
-	default:
-		rows = append(rows, <components.Notice props={"info", "info", "The output will be silent."} />)
+	copying := st.Audio.Mode == settings.ModeCopy
+	encoding := st.Audio.Mode == settings.ModeEncode
+	drop := st.Audio.Mode == settings.ModeDrop
+	var tracks giode.Element
+	if !drop {
+		tracks = <FileTracks env={env} kind={ffmpeg.KindAudio} />
 	}
 
-	cards := []giode.Element{<components.SectionCard props={"music", "Audio", "Tracks, codec and sound", nil}>
-		                         {...rows}
-	                         </components.SectionCard>}
-	if st.Audio.Mode != settings.ModeDrop {
-		// The selected file's tracks come first: picking them is what a
-		// file with several is opened here for.
-		if tracks := <FileTracks props={env, ffmpeg.KindAudio} />; tracks != nil {
-			cards = append([]giode.Element{tracks}, cards...)
-		}
-	}
-	if st.Audio.Mode == settings.ModeEncode {
-		cards = append(cards, soundCard(env), <EncoderOptions props={env, ffmpeg.KindAudio} />)
-	}
-	return <stack style={{Gap: theme.S3, Width: -1}}>
-		       {...cards}
+	setMode := func(v string) { s.Update(func(x *settings.Settings) { x.Audio.Mode = settings.StreamMode(v) }) }
+	setRule := func(r settings.TrackRule) { s.Update(func(x *settings.Settings) { x.Audio.Tracks = r }) }
+	setLanguages := func(l string) { s.Update(func(x *settings.Settings) { x.Audio.Languages = l }) }
+	setFallback := func(on bool) { s.Update(func(x *settings.Settings) { x.Audio.CopyFallback = on }) }
+	modeLabels := []string{"Encode", "Copy", "Off"}
+	modeValues := []string{"encode", "copy", "drop"}
+	return <stack style={{Gap: theme.S3, Width: "fill"}}>
+		       <visible if={tracks != nil}>
+			       {tracks}
+		       </visible>
+		       <components.SectionCard icon="music" title="Audio" subtitle="Tracks, codec and sound" trailing={nil}>
+			       <fields.Segmented
+				       key="audio-mode"
+				       labels={modeLabels}
+				       values={modeValues}
+				       icons={nil}
+				       current={string(st.Audio.Mode)}
+				       onChange={setMode}
+			       />
+			       <visible if={!drop}>
+				       <trackSelection
+					       prefix="a"
+					       rule={st.Audio.Tracks}
+					       langs={st.Audio.Languages}
+					       onRule={setRule}
+					       onLangs={setLanguages}
+				       />
+			       </visible>
+			       <visible if={copying}>
+				       <components.Notice tone="success" icon="zap" text="Audio is copied untouched." />
+				       <fields.OptionRow>
+					       <fields.InfoLabel
+						       key="a-fallback"
+						       label="Convert if it can't be copied"
+						       help={catalog.HelpCopyFallback("audio")}
+					       />
+					       <fields.Switch
+						       key="a-fallback"
+						       on={st.Audio.CopyFallback}
+						       onChange={setFallback}
+					       />
+				       </fields.OptionRow>
+			       </visible>
+			       <visible if={encoding || (copying && st.Audio.CopyFallback)}>
+				       <audioCodec env={env} />
+			       </visible>
+			       <visible if={encoding}>
+				       <audioQuality env={env} />
+			       </visible>
+			       <visible if={drop}>
+				       <components.Notice tone="info" icon="info" text="The output will be silent." />
+			       </visible>
+		       </components.SectionCard>
+		       <visible if={encoding}>
+			       <soundCard env={env} />
+			       <EncoderOptions env={env} kind={ffmpeg.KindAudio} />
+		       </visible>
 	       </stack>
 }

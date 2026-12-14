@@ -1,7 +1,6 @@
 package batch
 
 import (
-	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/components/scroll"
 
@@ -21,29 +20,28 @@ type FileList struct {
 // NewFileList creates the file list.
 func NewFileList(env *session.Env) *FileList {
 	l := &FileList{env: env}
-	l.scroll = giode.Scroll(l.cards, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, ThumbColor: theme.Subtle, AutoHide: true}})
+	l.scroll = <Scroll content={l.cards} style={{ScrollBar: theme.ScrollBar()}} />
 	return l
 }
 
-// Compact switches to the phone layout of the cards.
-func (l *FileList) Compact(on bool) *FileList {
-	l.compact = on
-	return l
-}
-
-func (l *FileList) Layout(gtx layout.Context) layout.Dimensions {
-	s := l.env.Store
+// Files renders the current batch using the retained scroll position.
+func Files(list *FileList, compact bool) giode.Element {
+	list.compact = compact
+	s := list.env.Store
 	if len(s.Items) == 0 {
-		_, dragging := l.env.App.FileDrag()
-		return <components.DropZone props={components.DropZoneProps{
-			       Dragging: dragging, CanDrop: l.env.Desktop(), CanAddDir: l.env.Desktop(),
-			       OnAdd: l.env.AddFiles, OnAddFolder: l.env.AddFolder,
-		       }} />.Layout(gtx)
+		_, dragging := list.env.App.FileDrag()
+		return <components.DropZone
+			       dragging={dragging}
+			       canDrop={list.env.Desktop()}
+			       canAddDir={list.env.Desktop()}
+			       onAdd={list.env.AddFiles}
+			       onAddFolder={list.env.AddFolder}
+		       />
 	}
-	return <stack style={{Width: -1, Height: -1}}>
-		       {l.header()}
-		       <box style={{Width: -1, FlexGrow: 1}}>
-			       {l.scroll}
+	return <stack style={{Width: "fill", Height: "fill"}}>
+		       <list.header />
+		       <box style={{Width: "fill", FlexGrow: 1}}>
+			       {list.scroll}
 		       </box>
-	       </stack>.Layout(gtx)
+	       </stack>
 }

@@ -13,8 +13,8 @@ import (
 	"github.com/xmhrnx/goencode/ui/theme"
 )
 
-// qualityRows are the rate control and its value.
-func qualityRows(env *session.Env) []giode.Element {
+// videoQuality shows the rate control and its value.
+func videoQuality(env *session.Env) giode.Element {
 	s := env.Store
 	st := s.Settings
 	p := s.VideoProfile()
@@ -23,33 +23,69 @@ func qualityRows(env *session.Env) []giode.Element {
 		return nil
 	}
 	labels, values := rateChoices(p)
-	rows := []giode.Element{}
-	if len(values) > 1 {
-		rows = append(rows, <fields.OptionRow>
-			                    <fields.InfoLabel props={"v-rc", "Rate control", catalog.HelpRateControl(p.Label)} />
-			                    <fields.Select props={"v-rc/"+st.Video.Encoder, labels, values, rc.ID, s.SetVideoRateControl} />
-		                    </fields.OptionRow>)
+	quality := rateSlider(rc)
+	quality.Hint = markFor(rc, st.Video.Quality)
+	bitrate := fields.SliderSpec{
+		Min: rc.Min, Max: min(rc.Max, 40000), Step: rc.Step,
+		Format: kbps, LeftLabel: "Smaller file", RightLabel: "Higher quality",
 	}
-	switch {
-	case rc.None:
-		rows = append(rows, <components.Notice props={"info", "info", rc.Help} />)
-	case rc.Bitrate:
-		rows = append(rows,
-			<stack style={{Gap: theme.S2, Width: -1}}>
-				<fields.InfoLabel props={"v-bitrate", "Bitrate", rc.Help} />
-				<fields.Slider props={"v-bitrate/"+st.Video.Encoder, float64(st.Video.Bitrate), fields.SliderSpec{Min: rc.Min, Max: min(rc.Max, 40000), Step: rc.Step, Format: kbps, LeftLabel: "Smaller file", RightLabel: "Higher quality"}, func(v float64) { s.Update(func(x *settings.Settings) { x.Video.Bitrate = int(v) }) }} />
-			</stack>,
-			<fields.OptionRow>
-				<fields.InfoLabel props={"v-maxrate", "Maximum bitrate", "Caps short peaks of the bitrate for streaming or devices with limited bandwidth. Empty: no cap."} />
-				<fields.Number props={"v-maxrate", intText(st.Video.MaxBitrate), "No limit", "kb/s", 0, 0, func(t string) { s.Update(func(x *settings.Settings) { x.Video.MaxBitrate, _ = strconv.Atoi(t) }) }} />
-			</fields.OptionRow>)
-	default:
-		spec := rateSlider(rc)
-		spec.Hint = markFor(rc, st.Video.Quality)
-		rows = append(rows, <stack style={{Gap: theme.S2, Width: -1}}>
-			                    <fields.InfoLabel props={"v-quality/"+st.Video.Encoder, "Quality", rc.Help} />
-			                    <fields.Slider props={"v-quality/"+st.Video.Encoder+"/"+rc.ID, st.Video.Quality, spec, func(v float64) { s.Update(func(x *settings.Settings) { x.Video.Quality = v }) }} />
-		                    </stack>)
-	}
-	return rows
+
+	setBitrate := func(v float64) { s.Update(func(x *settings.Settings) { x.Video.Bitrate = int(v) }) }
+	setMaxBitrate := func(t string) { s.Update(func(x *settings.Settings) { x.Video.MaxBitrate, _ = strconv.Atoi(t) }) }
+	setQuality := func(v float64) { s.Update(func(x *settings.Settings) { x.Video.Quality = v }) }
+	return <stack style={{Gap: theme.S3, Width: "fill"}}>
+		       <visible if={len(values) > 1}>
+			       <fields.OptionRow>
+				       <fields.InfoLabel key="v-rc" label="Rate control" help={catalog.HelpRateControl(p.Label)} />
+				       <fields.Select
+					       key={"v-rc/" + st.Video.Encoder}
+					       labels={labels}
+					       values={values}
+					       current={rc.ID}
+					       onChange={s.SetVideoRateControl}
+				       />
+			       </fields.OptionRow>
+		       </visible>
+		       <visible if={rc.None}>
+			       <components.Notice tone="info" icon="info" text={rc.Help} />
+		       </visible>
+		       <visible if={!rc.None && rc.Bitrate}>
+			       <stack style={{Gap: theme.S2, Width: "fill"}}>
+				       <fields.InfoLabel key="v-bitrate" label="Bitrate" help={rc.Help} />
+				       <fields.Slider
+					       key={"v-bitrate/" + st.Video.Encoder}
+					       value={float64(st.Video.Bitrate)}
+					       spec={bitrate}
+					       onChange={setBitrate}
+				       />
+			       </stack>
+			       <fields.OptionRow>
+				       <fields.InfoLabel
+					       key="v-maxrate"
+					       label="Maximum bitrate"
+					       help="Caps short peaks of the bitrate for streaming or devices with limited bandwidth. Empty: no cap."
+				       />
+				       <fields.Number
+					       key="v-maxrate"
+					       value={intText(st.Video.MaxBitrate)}
+					       placeholder="No limit"
+					       unit="kb/s"
+					       min={0}
+					       max={0}
+					       onChange={setMaxBitrate}
+				       />
+			       </fields.OptionRow>
+		       </visible>
+		       <visible if={!rc.None && !rc.Bitrate}>
+			       <stack style={{Gap: theme.S2, Width: "fill"}}>
+				       <fields.InfoLabel key={"v-quality/" + st.Video.Encoder} label="Quality" help={rc.Help} />
+				       <fields.Slider
+					       key={"v-quality/" + st.Video.Encoder + "/" + rc.ID}
+					       value={st.Video.Quality}
+					       spec={quality}
+					       onChange={setQuality}
+				       />
+			       </stack>
+		       </visible>
+	       </stack>
 }

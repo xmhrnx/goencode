@@ -14,26 +14,22 @@ import (
 // that add files.
 func Header(env *session.Env, compact bool) giode.Element {
 	if compact {
-		return <row style={{Width: -1, Align: giode.AlignCenter, Gap: theme.S2, Wrap: giode.WrapNoWrap,
-			       Padding: giode.Inset{Top: theme.S3, Right: theme.S3, Bottom: theme.S2, Left: theme.S4}}}>
+		return <row style={{Width: "fill", Align: "center", Gap: theme.S2, Wrap: "nowrap",
+			       Padding: "12 12 8 16"}}>
 			       <box style={{FlexGrow: 1}}>
-				       <components.Logo props={30, true} />
+				       <components.Logo size={30} showName />
 			       </box>
-			       <row style={{Gap: theme.S2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-				       {...headerActions(env, true)}
-			       </row>
+			       <headerActions env={env} compact />
 		       </row>
 	}
-	return <row style={{Width: -1, Align: giode.AlignCenter, Gap: theme.S4, Wrap: giode.WrapNoWrap,
-		       Padding: giode.SymmetricInset(theme.S5, theme.S3)}}>
+	return <row style={{Width: "fill", Align: "center", Gap: theme.S4, Wrap: "nowrap",
+		       Padding: "12 20"}}>
 		       <box style={{FlexGrow: 1}}>
-			       <components.Logo props={34, true} />
+			       <components.Logo size={34} showName />
 		       </box>
 		       <box style={{Width: 250}}>
-			       <recipe.ModeSwitch props={env, "header"} />
+			       <recipe.ModeSwitch env={env} key="header" />
 		       </box>
-		       <row style={{Gap: theme.S2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-			       {...headerActions(env, false)}
-		       </row>
+		       <headerActions env={env} compact={false} />
 	       </row>
 }

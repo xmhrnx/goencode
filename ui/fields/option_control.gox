@@ -18,7 +18,6 @@ func OptionControl(scope string, o catalog.Option, value string, onChange func(s
 	if o.Default != "" && o.Kind != catalog.OptionToggle {
 		help += " Default: " + o.ChoiceLabel(o.Default) + "."
 	}
-	label := InfoLabel(key, o.Label, help)
 
 	var control giode.Element
 	switch o.Kind {
@@ -36,9 +35,12 @@ func OptionControl(scope string, o catalog.Option, value string, onChange func(s
 			labels = append(labels, c.Label)
 			values = append(values, c.Value)
 		}
-		control = Select(key, labels, values, value, onChange)
+		control = <Select key={key} labels={labels} values={values} current={value} onChange={onChange} />
 	case catalog.OptionToggle:
-		control = Select(key, []string{"Default", "On", "Off"}, []string{"", "1", "0"}, value, onChange)
+		toggleLabels := []string{"Default", "On", "Off"}
+		toggleValues := []string{"", "1", "0"}
+
+		control = <Select key={key} labels={toggleLabels} values={toggleValues} current={value} onChange={onChange} />
 	case catalog.OptionNumber:
 		placeholder := "Default"
 		if o.Default != "" {
@@ -51,16 +53,16 @@ func OptionControl(scope string, o catalog.Option, value string, onChange func(s
 		if hi > lo && placeholder == "Default" {
 			placeholder = trimFloat(lo) + " – " + trimFloat(hi)
 		}
-		control = Number(key, value, placeholder, o.Unit, lo, hi, onChange)
+		control = <Number key={key} value={value} placeholder={placeholder} unit={o.Unit} min={lo} max={hi} onChange={onChange} />
 	default:
 		placeholder := "Default"
 		if o.Default != "" {
 			placeholder = o.Default
 		}
-		control = TextInput(key, value, placeholder, onChange)
+		control = <TextInput key={key} value={value} placeholder={placeholder} onChange={onChange} />
 	}
 	return <OptionRow>
-		       {label}
+		       <InfoLabel key={key} label={o.Label} help={help} />
 		       {control}
 	       </OptionRow>
 }

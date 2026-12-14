@@ -15,7 +15,9 @@ type switchField struct {
 func Switch(key any, on bool, onChange func(bool)) giode.Element {
 	f := giode.Keyed("switch", key, func() *switchField {
 		f := &switchField{}
-		f.sw = <Input.Switch props={""} style={{Background: "theme.primary"}} />.OnChange(func(v bool) { f.onChange(v) })
+
+		change := func(v bool) { f.onChange(v) }
+		f.sw = <Input.Switch label="" style={{Background: "theme.primary"}} onChange={change} />
 		return f
 	})
 	f.onChange = onChange
@@ -26,7 +28,8 @@ func Switch(key any, on bool, onChange func(bool)) giode.Element {
 }
 
 func (f *switchField) Layout(gtx layout.Context) layout.Dimensions {
-	return <row style={{Justify: giode.JustifyEnd, Width: -1}}>
-		       {f.sw}
-	       </row>.Layout(gtx)
+	view := <row style={{Justify: "end", Width: "fill"}}>
+		        {f.sw}
+	        </row>
+	return view.Layout(gtx)
 }

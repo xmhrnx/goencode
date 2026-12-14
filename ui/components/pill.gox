@@ -11,13 +11,10 @@ import (
 // "" for neutral; icon may be empty.
 func Pill(text, tone, icon string) giode.Element {
 	bg, fg := theme.Tone(tone)
-	children := []giode.Element{}
-	if icon != "" {
-		children = append(children, <icon props={icon} style={{Width: 12, Color: fg}} />)
-	}
-	children = append(children, <text props={text} style={{FontSize: 11.5, FontWeight: giode.FontWeightMedium, Color: fg, MaxLines: 1}} />)
-	return <row style={{Gap: 5, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Background: bg, BorderRadius: theme.Pill,
-		       Padding: giode.SymmetricInset(9, 3)}}>
-		       {...children}
+	return <row style={{Gap: 5, Align: "center", Wrap: "nowrap", Background: bg, BorderRadius: theme.Pill, Padding: "3 9"}}>
+		       <visible if={icon != ""}>
+			       <icon style={{Width: 12, Color: fg}}>{icon}</icon>
+		       </visible>
+		       <text style={{FontSize: 11.5, FontWeight: "medium", Color: fg, MaxLines: 1}}>{text}</text>
 	       </row>
 }

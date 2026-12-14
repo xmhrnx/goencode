@@ -23,11 +23,11 @@ func ContainerPicker(env *session.Env) giode.Element {
 		}
 		labels, values = append(labels, label), append(values, ct.ID)
 	}
-	return <stack style={theme.Card().With(giode.Styles{Gap: theme.S2, Width: -1})}>
+	return <stack style={theme.Panel(theme.S2)}>
 		       <fields.OptionRow>
-			       <fields.InfoLabel props={"container/"+c.ID, "Format", catalog.HelpContainer(c)} />
-			       <fields.Select props={"container", labels, values, c.ID, s.SetContainer} />
+			       <fields.InfoLabel key={"container/" + c.ID} label="Format" help={catalog.HelpContainer(c)} />
+			       <fields.Select key="container" labels={labels} values={values} current={c.ID} onChange={s.SetContainer} />
 		       </fields.OptionRow>
-		       <text props={c.Description} style={theme.Caption} />
+		       <text style={theme.Caption}>{c.Description}</text>
 	       </stack>
 }

@@ -35,14 +35,15 @@ type sliderField struct {
 func Slider(key any, value float64, spec SliderSpec, onChange func(float64)) giode.Element {
 	f := giode.Keyed("slider", key, func() *sliderField {
 		f := &sliderField{}
-		f.sl = <Input.Slider style={{Color: "theme.primary", Background: theme.Subtle, BorderColor: "theme.primary"}} />.
-			OnChange(func(v float32) {
-				val := f.value(float64(v))
-				if val != f.last {
-					f.last = val
-					f.onChange(val)
-				}
-			})
+
+		change := func(v float32) {
+			val := f.value(float64(v))
+			if val != f.last {
+				f.last = val
+				f.onChange(val)
+			}
+		}
+		f.sl = <Input.Slider style={{Color: "theme.primary", Background: theme.Subtle, BorderColor: "theme.primary"}} onChange={change} />
 		return f
 	})
 	f.spec, f.onChange = spec, onChange
@@ -83,26 +84,22 @@ func (f *sliderField) Layout(gtx layout.Context) layout.Dimensions {
 	if f.spec.Format != nil {
 		text = f.spec.Format(val)
 	}
-	badge := <box style={{Background: theme.PrimarySoft, BorderRadius: theme.Pill, Padding: giode.SymmetricInset(9, 3)}}>
-		         <text props={text} style={{FontSize: 12, FontWeight: giode.FontWeightSemiBold, Color: "theme.primary"}} />
-	         </box>
-	head := []giode.Element{badge}
-	if f.spec.Hint != "" {
-		head = append(head, <text props={f.spec.Hint} style={theme.Caption} />)
-	}
-	rows := []giode.Element{
-		<row style={{Gap: theme.S2, Align: giode.AlignCenter}}>
-			{...head}
-		</row>,
-		f.sl,
-	}
-	if f.spec.LeftLabel != "" || f.spec.RightLabel != "" {
-		rows = append(rows, <row style={{Justify: giode.JustifySpaceBetween, Width: -1}}>
-			                    <text props={f.spec.LeftLabel} style={theme.Caption} />
-			                    <text props={f.spec.RightLabel} style={theme.Caption} />
-		                    </row>)
-	}
-	return <stack style={{Gap: 6, Width: -1}}>
-		       {...rows}
-	       </stack>.Layout(gtx)
+	view := <stack style={{Gap: 6, Width: "fill"}}>
+		        <row style={{Gap: theme.S2, Align: "center"}}>
+			        <box style={{Background: theme.PrimarySoft, BorderRadius: theme.Pill, Padding: "3 9"}}>
+				        <text style={{FontSize: 12, FontWeight: "semibold", Color: "theme.primary"}}>{text}</text>
+			        </box>
+			        <visible if={f.spec.Hint != ""}>
+				        <text style={theme.Caption}>{f.spec.Hint}</text>
+			        </visible>
+		        </row>
+		        {f.sl}
+		        <visible if={f.spec.LeftLabel != "" || f.spec.RightLabel != ""}>
+			        <row style={{Justify: "space-between", Width: "fill"}}>
+				        <text style={theme.Caption}>{f.spec.LeftLabel}</text>
+				        <text style={theme.Caption}>{f.spec.RightLabel}</text>
+			        </row>
+		        </visible>
+	        </stack>
+	return view.Layout(gtx)
 }

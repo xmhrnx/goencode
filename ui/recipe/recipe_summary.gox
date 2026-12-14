@@ -15,38 +15,50 @@ func recipeSummary(env *session.Env) giode.Element {
 	s := env.Store
 	st := s.Settings
 	c := catalog.ContainerByID(st.Container)
-	pills := []giode.Element{<components.Pill props={c.Label, "primary", "box"} />}
-	switch st.Video.Mode {
-	case settings.ModeCopy:
-		pills = append(pills, <components.Pill props={"Video copied", "success", "zap"} />)
-	case settings.ModeEncode:
-		label := catalog.Codec(st.Video.Codec, "").Label + " · " + s.VideoProfile().Label
-		tone := "muted"
+	video, audio, tone := "", "", "muted"
+	if st.Video.Mode == settings.ModeEncode {
+		video = catalog.Codec(st.Video.Codec, "").Label + " · " + s.VideoProfile().Label
 		if s.VideoProfile().Hardware != "" {
 			tone = "success"
 		}
-		pills = append(pills, <components.Pill props={label, tone, "film"} />)
 	}
-	switch st.Audio.Mode {
-	case settings.ModeCopy:
-		pills = append(pills, <components.Pill props={"Audio copied", "success", "zap"} />)
-	case settings.ModeEncode:
-		label := catalog.Codec(st.Audio.Codec, "").Label
+	if st.Audio.Mode == settings.ModeEncode {
+		audio = catalog.Codec(st.Audio.Codec, "").Label
 		if rc := s.AudioProfile().RateControl(st.Audio.RateControl); rc != nil && rc.Bitrate {
-			label += " · " + kbps(float64(st.Audio.Bitrate))
+			audio += " · " + kbps(float64(st.Audio.Bitrate))
 		}
-		pills = append(pills, <components.Pill props={label, "muted", "music"} />)
 	}
-	return <stack style={theme.Card().With(giode.Styles{Gap: theme.S2, Width: -1})}>
-		       <row style={{Width: -1, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+
+	customize := func() { s.SetAdvanced(true) }
+	return <stack style={theme.Panel(theme.S2)}>
+		       <row style={{Width: "fill", Align: "center", Wrap: "nowrap"}}>
 			       <box style={{FlexGrow: 1}}>
-				       <text props={"Recipe"} style={theme.Label} />
+				       <text style={theme.Label}>Recipe</text>
 			       </box>
-			       <components.Button props={"customize", components.ButtonSpec{Label: "Customize", Icon: "tune", Kind: components.Ghost, Small: true,
-				       Tooltip: "Open the in-depth settings", OnClick: func() { s.SetAdvanced(true) }}} />
+			       <components.Button
+				       key="customize"
+				       label="Customize"
+				       icon="tune"
+				       kind={components.Ghost}
+				       small
+				       tooltip="Open the in-depth settings"
+				       onClick={customize}
+			       />
 		       </row>
-		       <row style={{Gap: 6, Width: -1}}>
-			       {...pills}
+		       <row style={{Gap: 6, Width: "fill"}}>
+			       <components.Pill text={c.Label} tone="primary" icon="box" />
+			       <visible if={st.Video.Mode == settings.ModeCopy}>
+				       <components.Pill text="Video copied" tone="success" icon="zap" />
+			       </visible>
+			       <visible if={st.Video.Mode == settings.ModeEncode}>
+				       <components.Pill text={video} tone={tone} icon="film" />
+			       </visible>
+			       <visible if={st.Audio.Mode == settings.ModeCopy}>
+				       <components.Pill text="Audio copied" tone="success" icon="zap" />
+			       </visible>
+			       <visible if={st.Audio.Mode == settings.ModeEncode}>
+				       <components.Pill text={audio} tone="muted" icon="music" />
+			       </visible>
 		       </row>
 	       </stack>
 }

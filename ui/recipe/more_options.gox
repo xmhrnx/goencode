@@ -5,19 +5,17 @@ import (
 
 	"github.com/xmhrnx/goencode/internal/catalog"
 	"github.com/xmhrnx/goencode/internal/ffmpeg"
-	"github.com/xmhrnx/goencode/internal/settings"
-	"github.com/xmhrnx/goencode/ui/fields"
 	"github.com/xmhrnx/goencode/ui/session"
 	"github.com/xmhrnx/goencode/ui/theme"
 )
 
-// moreRows builds the rows inside the accordion each frame, so they show
+// moreOptions builds the rows inside the accordion each frame, so they show
 // current values: the curated non-simple options, or the raw ffmpeg ones.
-func moreRows(env *session.Env, kind ffmpeg.MediaKind, raw bool) []giode.Element {
+func moreOptions(env *session.Env, kind ffmpeg.MediaKind, raw bool) giode.Element {
 	s := env.Store
-	p, enc, get, set := s.VideoProfile(), s.Settings.Video.Encoder, (*settings.Settings).VideoOption, (*settings.Settings).SetVideoOption
+	p, enc := s.VideoProfile(), s.Settings.Video.Encoder
 	if kind == ffmpeg.KindAudio {
-		p, enc, get, set = s.AudioProfile(), s.Settings.Audio.Encoder, (*settings.Settings).AudioOption, (*settings.Settings).SetAudioOption
+		p, enc = s.AudioProfile(), s.Settings.Audio.Encoder
 	}
 	var opts []catalog.Option
 	if raw {
@@ -28,9 +26,6 @@ func moreRows(env *session.Env, kind ffmpeg.MediaKind, raw bool) []giode.Element
 				}
 			}
 		}
-		if len(opts) == 0 {
-			return []giode.Element{<text props={"ffmpeg reports no further options for " + p.Label + "."} style={theme.Caption} />}
-		}
 	} else {
 		for _, o := range p.Options {
 			if !o.Simple {
@@ -40,10 +35,12 @@ func moreRows(env *session.Env, kind ffmpeg.MediaKind, raw bool) []giode.Element
 	}
 	rows := make([]giode.Element, 0, len(opts))
 	for _, o := range opts {
-		key := o.Key
-		rows = append(rows, <fields.OptionControl props={"opt/"+enc, o, get(&s.Settings, key), func(v string) {
-			                    s.Update(func(x *settings.Settings) { set(x, key, v) })
-		                    }} />)
+		rows = append(rows, <encoderControl env={env} kind={kind} option={o} />)
 	}
-	return rows
+	return <stack style={{Gap: theme.S3, Width: "fill", Padding: "8 0"}}>
+		       <visible if={raw && len(rows) == 0}>
+			       <text style={theme.Caption}>ffmpeg reports no further options for {p.Label}.</text>
+		       </visible>
+		       {...rows}
+	       </stack>
 }

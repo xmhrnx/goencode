@@ -7,22 +7,39 @@ import (
 	"github.com/xmhrnx/goencode/internal/ffmpeg"
 	"github.com/xmhrnx/goencode/ui/fields"
 	"github.com/xmhrnx/goencode/ui/session"
+	"github.com/xmhrnx/goencode/ui/theme"
 )
 
-func audioCodecRows(env *session.Env) []giode.Element {
+func audioCodec(env *session.Env) giode.Element {
 	s := env.Store
 	st := s.Settings
 	labels, values := codecChoices(s, ffmpeg.KindAudio)
 	encLabels, encValues := encoderChoices(s, st.Audio.Codec, ffmpeg.KindAudio)
 	p := s.AudioProfile()
-	return []giode.Element{
-		<fields.OptionRow>
-			<fields.InfoLabel props={"a-codec", "Codec", codecHelp(s, st.Audio.Codec)} />
-			<fields.Select props={"a-codec", labels, values, st.Audio.Codec, s.SetAudioCodec} />
-		</fields.OptionRow>,
-		<fields.OptionRow>
-			<fields.InfoLabel props={"a-encoder", "Encoder", p.Summary+" "+catalog.HelpEncoder(catalog.Codec(st.Audio.Codec, "").Label)} />
-			<fields.Select props={"a-encoder", encLabels, encValues, st.Audio.Encoder, s.SetAudioEncoder} />
-		</fields.OptionRow>,
-	}
+	return <stack style={{Gap: theme.S3, Width: "fill"}}>
+		       <fields.OptionRow>
+			       <fields.InfoLabel key="a-codec" label="Codec" help={codecHelp(s, st.Audio.Codec)} />
+			       <fields.Select
+				       key="a-codec"
+				       labels={labels}
+				       values={values}
+				       current={st.Audio.Codec}
+				       onChange={s.SetAudioCodec}
+			       />
+		       </fields.OptionRow>
+		       <fields.OptionRow>
+			       <fields.InfoLabel
+				       key="a-encoder"
+				       label="Encoder"
+				       help={p.Summary + " " + catalog.HelpEncoder(catalog.Codec(st.Audio.Codec, "").Label)}
+			       />
+			       <fields.Select
+				       key="a-encoder"
+				       labels={encLabels}
+				       values={encValues}
+				       current={st.Audio.Encoder}
+				       onChange={s.SetAudioEncoder}
+			       />
+		       </fields.OptionRow>
+	       </stack>
 }

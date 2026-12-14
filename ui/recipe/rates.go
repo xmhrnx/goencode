@@ -91,3 +91,11 @@ var channelChoices = []struct {
 }{
 	{"Same as source", 0}, {"Mono", 1}, {"Stereo", 2}, {"5.1 surround", 6}, {"7.1 surround", 8},
 }
+
+func resolutionChoices() (labels, values []string) {
+	for _, r := range resolutions {
+		labels = append(labels, r.label)
+		values = append(values, strconv.Itoa(r.height))
+	}
+	return labels, values
+}

@@ -11,7 +11,7 @@ import (
 // to stay on the label's line.
 func OptionRow(label, control giode.Element) giode.Element {
 	if _, ok := control.(*switchField); ok {
-		return <row style={{Gap: theme.S3, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap, MinHeight: 38}}>
+		return <row style={{Gap: theme.S3, Align: "center", Width: "fill", Wrap: "nowrap", MinHeight: 38}}>
 			       <box style={{FlexGrow: 1}}>
 				       {label}
 			       </box>
@@ -20,17 +20,17 @@ func OptionRow(label, control giode.Element) giode.Element {
 			       </box>
 		       </row>
 	}
-	return giode.Responsive(
-		giode.Breakpoint{MaxWidth: 360, Name: "compact", View: func() giode.Element {
-			return <stack style={{Gap: theme.S2, Width: -1}}>
+	return <responsive>
+		       <breakpoint maxWidth={360} name="compact">
+			       <stack style={{Gap: theme.S2, Width: "fill"}}>
 				       {label}
-				       <box style={{Width: -1}}>
+				       <box style={{Width: "fill"}}>
 					       {control}
 				       </box>
 			       </stack>
-		}},
-		giode.Breakpoint{View: func() giode.Element {
-			return <row style={{Gap: theme.S3, Align: giode.AlignCenter, Width: -1, Wrap: giode.WrapNoWrap, MinHeight: 38}}>
+		       </breakpoint>
+		       <breakpoint>
+			       <row style={{Gap: theme.S3, Align: "center", Width: "fill", Wrap: "nowrap", MinHeight: 38}}>
 				       <box style={{FlexGrow: 1}}>
 					       {label}
 				       </box>
@@ -38,6 +38,6 @@ func OptionRow(label, control giode.Element) giode.Element {
 					       {control}
 				       </box>
 			       </row>
-		}},
-	)
+		       </breakpoint>
+	       </responsive>
 }

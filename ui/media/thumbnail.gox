@@ -4,7 +4,6 @@ import (
 	"image"
 
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 
 	"github.com/xmhrnx/goencode/ui/theme"
 )
@@ -12,16 +11,13 @@ import (
 // Thumbnail shows a video frame cropped to w×h, or, for audio files and
 // before the frame is ready, a gradient tile with an icon.
 func Thumbnail(img image.Image, w, h int, fallbackIcon string) giode.Element {
-	W, H := properties.Width(w), properties.Height(h)
-	box := giode.Styles{Width: W, Height: H, BorderRadius: theme.RadiusMd, Overflow: giode.OverflowHidden,
-		Align: giode.AlignCenter, Justify: giode.JustifyCenter}
+	gradient := giode.Linear(135, string(theme.PrimarySoft), string(theme.Sunken))
 	if img != nil {
-		return <box style={box.With(giode.Styles{Background: "#000"})}>
-			       <image image={img} style={{Width: W, Height: H, Fit: giode.FitCover}} />
+		return <box style={{Width: w, Height: h, BorderRadius: theme.RadiusMd, Overflow: "hidden", Background: "#000"}}>
+			       <image image={img} style={{Width: w, Height: h, Fit: "cover"}} />
 		       </box>
 	}
-	box.BackgroundGradient = giode.Linear(135, string(theme.PrimarySoft), string(theme.Sunken))
-	return <box style={box}>
-		       <icon props={fallbackIcon} style={{Width: properties.Width(h * 2 / 5), Color: "theme.primary"}} />
+	return <box style={{Width: w, Height: h, BorderRadius: theme.RadiusMd, BackgroundGradient: gradient, Align: "center", Justify: "center"}}>
+		       <icon style={{Width: h * 2 / 5, Color: "theme.primary"}}>{fallbackIcon}</icon>
 	       </box>
 }

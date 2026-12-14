@@ -4,11 +4,8 @@ import (
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/components/accordion"
 
-	"github.com/xmhrnx/goencode/internal/catalog"
 	"github.com/xmhrnx/goencode/internal/ffmpeg"
-	"github.com/xmhrnx/goencode/internal/settings"
 	"github.com/xmhrnx/goencode/ui/components"
-	"github.com/xmhrnx/goencode/ui/fields"
 	"github.com/xmhrnx/goencode/ui/session"
 	"github.com/xmhrnx/goencode/ui/theme"
 )
@@ -18,22 +15,15 @@ import (
 // reports for that encoder, each with its explanation on hover.
 func EncoderOptions(env *session.Env, kind ffmpeg.MediaKind) giode.Element {
 	s := env.Store
-	p, enc, get, set := s.VideoProfile(), s.Settings.Video.Encoder, (*settings.Settings).VideoOption, (*settings.Settings).SetVideoOption
+	p, enc := s.VideoProfile(), s.Settings.Video.Encoder
 	if kind == ffmpeg.KindAudio {
-		p, enc, get, set = s.AudioProfile(), s.Settings.Audio.Encoder, (*settings.Settings).AudioOption, (*settings.Settings).SetAudioOption
+		p, enc = s.AudioProfile(), s.Settings.Audio.Encoder
 	}
-	control := func(o catalog.Option) giode.Element {
-		key := o.Key
-		return <fields.OptionControl props={"opt/"+enc, o, get(&s.Settings, key), func(v string) {
-			       s.Update(func(x *settings.Settings) { set(x, key, v) })
-		       }} />
-	}
-
 	var simple []giode.Element
 	more := 0
 	for _, o := range p.Options {
 		if o.Simple {
-			simple = append(simple, control(o))
+			simple = append(simple, <encoderControl env={env} kind={kind} option={o} />)
 		} else {
 			more++
 		}
@@ -48,39 +38,48 @@ func EncoderOptions(env *session.Env, kind ffmpeg.MediaKind) giode.Element {
 		}
 	}
 
-	rows := simple
-	if len(rows) == 0 && more == 0 && extra == 0 {
-		msg := p.Label + " has no options of its own."
-		if help == nil {
-			msg = "Reading " + p.Label + "'s options from ffmpeg…"
-		}
-		rows = append(rows, <text props={msg} style={theme.Caption} />)
+	hasMore := more > 0 || extra > 0
+	msg := p.Label + " has no options of its own."
+	if help == nil {
+		msg = "Reading " + p.Label + "'s options from ffmpeg…"
 	}
-	if more > 0 || extra > 0 {
-		acc := giode.Keyed("enc-more", enc, func() *accordion.Accordion {
-			a := giode.Accordion(giode.Styles{Width: -1})
-			if more > 0 {
-				a.Item("More "+p.Label+" options", func() giode.Element {
-					return <stack style={{Gap: theme.S3, Width: -1, Padding: giode.SymmetricInset(0, theme.S2)}}>
-						       {...moreRows(env, kind, false)}
-					       </stack>
-				})
+	var acc *accordion.Accordion
+	if hasMore {
+		acc = giode.Keyed("enc-more", enc, func() *accordion.Accordion {
+			if more == 0 {
+				return <Accordion style={{Width: "fill"}}>
+					       <item title="All ffmpeg options">
+						       <moreOptions env={env} kind={kind} raw />
+					       </item>
+				       </Accordion>
 			}
-			a.Item("All ffmpeg options", func() giode.Element {
-				return <stack style={{Gap: theme.S3, Width: -1, Padding: giode.SymmetricInset(0, theme.S2)}}>
-					       {...moreRows(env, kind, true)}
-				       </stack>
-			})
-			return a
+			return <Accordion style={{Width: "fill"}}>
+				       <item title={"More " + p.Label + " options"}>
+					       <moreOptions env={env} kind={kind} raw={false} />
+				       </item>
+				       <item title="All ffmpeg options">
+					       <moreOptions env={env} kind={kind} raw />
+				       </item>
+			       </Accordion>
 		})
-		rows = append(rows, acc)
 	}
 
 	title, icon := "Encoder options", "tune"
 	if kind == ffmpeg.KindAudio {
 		title = "Audio encoder options"
 	}
-	return <components.SectionCard props={icon, title, p.Label+" · hover a name to learn what it does", nil}>
-		       {...rows}
+	return <components.SectionCard
+		       icon={icon}
+		       title={title}
+		       subtitle={p.Label + " · hover a name to learn what it does"}
+		       trailing={nil}
+	       >
+		       {...simple}
+		       <visible if={len(simple) == 0 && !hasMore}>
+			       <text style={theme.Caption}>{msg}</text>
+		       </visible>
+		       <visible if={hasMore}>
+			       {acc}
+		       </visible>
 	       </components.SectionCard>
 }

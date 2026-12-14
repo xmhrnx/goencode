@@ -34,71 +34,129 @@ func (p *PrefsPanel) View() giode.Element {
 		p.path = s.Prefs.FFmpegPath
 	}
 
-	engine := []giode.Element{}
-	switch s.Engine {
-	case store.EngineReady:
-		hw := "testing…"
-		if s.HWReady {
-			hw = fmt.Sprint(len(s.Caps.WorkingHardware()), " GPU encoder families")
-		}
-		engine = append(engine,
-			<components.Notice props={"success", "check", "ffmpeg "+s.Bins.Version+" · "+strconv.Itoa(len(s.Caps.Codecs))+" codecs · "+hw} />,
-			<text props={s.Bins.FFmpeg} style={{FontSize: 11, Color: "theme.muted", MaxLines: 2}} />)
-	default:
-		engine = append(engine, <components.EngineBanner props={s.Engine, nil, s.LoadEngine} />)
-		if s.EngineErr != "" {
-			engine = append(engine, <text props={s.EngineErr} style={theme.Caption} />)
-		}
+	ready := s.Engine == store.EngineReady
+	hw := "testing…"
+	if ready && s.HWReady {
+		hw = fmt.Sprint(len(s.Caps.WorkingHardware()), " GPU encoder families")
 	}
-	if p.env.Desktop() {
-		engine = append(engine,
-			<fields.OptionRow>
-				<fields.InfoLabel props={"pref-ffmpeg", "ffmpeg location", "Path to the ffmpeg program, or the folder holding ffmpeg and ffprobe. Empty: GoEncode uses the one bundled next to it, or the one on your PATH."} />
-				<fields.TextInput props={"pref-ffmpeg", p.path, "Automatic", func(v string) { p.path, p.dirty = v, true }} />
-			</fields.OptionRow>,
-			<row style={{Gap: theme.S2}}>
-				<components.Button props={"pref-apply", components.ButtonSpec{Label: "Use this ffmpeg", Icon: "check", Kind: components.Secondary, Small: true,
-					Disabled: !p.dirty, OnClick: func() {
-						next := s.Prefs
-						next.FFmpegPath = p.path
-						p.dirty = false
-						s.SetPrefs(next)
-					}}} />
-				<components.Button props={"pref-retry", components.ButtonSpec{Label: "Detect again", Icon: "retry", Kind: components.Ghost, Small: true,
-					Disabled: s.Running, OnClick: s.LoadEngine}} />
-			</row>)
-	}
-
 	set := func(fn func(*platform.Prefs)) {
 		next := s.Prefs
 		fn(&next)
 		s.SetPrefs(next)
 	}
-	return <stack style={{Gap: theme.S4, Width: -1}}>
-		       <components.SectionCard props={"chip", "Engine", "The ffmpeg GoEncode drives", nil}>
-			       {...engine}
+
+	editPath := func(v string) { p.path, p.dirty = v, true }
+	applyPath := func() {
+		next := s.Prefs
+		next.FFmpegPath = p.path
+		p.dirty = false
+		s.SetPrefs(next)
+	}
+	setConcurrency := func(v string) { set(func(x *platform.Prefs) { x.Concurrency, _ = strconv.Atoi(v) }) }
+	setTheme := func(v string) {
+		set(func(x *platform.Prefs) { x.Theme = v })
+		theme.Apply(v)
+	}
+	setNotify := func(on bool) { set(func(x *platform.Prefs) { x.Notify = on }) }
+	jobCounts := []string{"1", "2", "3", "4"}
+	themeLabels := []string{"System", "Dark", "Light"}
+	themeValues := []string{"system", "dark", "light"}
+	return <stack style={{Gap: theme.S4, Width: "fill"}}>
+		       <components.SectionCard icon="chip" title="Engine" subtitle="The ffmpeg GoEncode drives" trailing={nil}>
+			       <visible if={ready}>
+				       <components.Notice
+					       tone="success"
+					       icon="check"
+					       text={"ffmpeg " + s.Bins.Version + " · " + strconv.Itoa(len(s.Caps.Codecs)) + " codecs · " + hw}
+				       />
+				       <text style={{FontSize: 11, Color: "theme.muted", MaxLines: 2}}>{s.Bins.FFmpeg}</text>
+			       </visible>
+			       <visible if={!ready}>
+				       <components.EngineBanner state={s.Engine} onSettings={nil} onRetry={s.LoadEngine} />
+				       <visible if={s.EngineErr != ""}>
+					       <text style={theme.Caption}>{s.EngineErr}</text>
+				       </visible>
+			       </visible>
+			       <visible if={p.env.Desktop()}>
+				       <fields.OptionRow>
+					       <fields.InfoLabel
+						       key="pref-ffmpeg"
+						       label="ffmpeg location"
+						       help="Path to the ffmpeg program, or the folder holding ffmpeg and ffprobe. Empty: GoEncode uses the one bundled next to it, or the one on your PATH."
+					       />
+					       <fields.TextInput
+						       key="pref-ffmpeg"
+						       value={p.path}
+						       placeholder="Automatic"
+						       onChange={editPath}
+					       />
+				       </fields.OptionRow>
+				       <row style={{Gap: theme.S2}}>
+					       <components.Button
+						       key="pref-apply"
+						       label="Use this ffmpeg"
+						       icon="check"
+						       kind={components.Secondary}
+						       small
+						       disabled={!p.dirty}
+						       onClick={applyPath}
+					       />
+					       <components.Button
+						       key="pref-retry"
+						       label="Detect again"
+						       icon="retry"
+						       kind={components.Ghost}
+						       small
+						       disabled={s.Running}
+						       onClick={s.LoadEngine}
+					       />
+				       </row>
+			       </visible>
 		       </components.SectionCard>
-		       <components.SectionCard props={"gauge", "Performance", "", nil}>
+		       <components.SectionCard icon="gauge" title="Performance" subtitle="" trailing={nil}>
 			       <fields.OptionRow>
-				       <fields.InfoLabel props={"pref-jobs", "Files at once", "How many files encode in parallel. Most encoders already use every CPU core, so 1 is usually fastest; raise it for many small files or when a GPU encoder leaves the CPU idle."} />
-				       <box style={{Width: -1}}>
-					       <fields.Segmented props={"pref-jobs", []string{"1", "2", "3", "4"}, []string{"1", "2", "3", "4"}, nil, strconv.Itoa(max(1, s.Prefs.Concurrency)), func(v string) { set(func(x *platform.Prefs) { x.Concurrency, _ = strconv.Atoi(v) }) }} />
+				       <fields.InfoLabel
+					       key="pref-jobs"
+					       label="Files at once"
+					       help="How many files encode in parallel. Most encoders already use every CPU core, so 1 is usually fastest; raise it for many small files or when a GPU encoder leaves the CPU idle."
+				       />
+				       <box style={{Width: "fill"}}>
+					       <fields.Segmented
+						       key="pref-jobs"
+						       labels={jobCounts}
+						       values={jobCounts}
+						       icons={nil}
+						       current={strconv.Itoa(max(1, s.Prefs.Concurrency))}
+						       onChange={setConcurrency}
+					       />
 				       </box>
 			       </fields.OptionRow>
 		       </components.SectionCard>
-		       <components.SectionCard props={"sun", "Appearance & alerts", "", nil}>
+		       <components.SectionCard icon="sun" title="Appearance & alerts" subtitle="" trailing={nil}>
 			       <fields.OptionRow>
-				       <text props={"Theme"} style={theme.Label} />
-				       <box style={{Width: -1}}>
-					       <fields.Segmented props={"pref-theme", []string{"System", "Dark", "Light"}, []string{"system", "dark", "light"}, nil, themeOrSystem(s.Prefs.Theme), func(v string) {
-						       set(func(x *platform.Prefs) { x.Theme = v })
-						       theme.Apply(v)
-					       }} />
+				       <text style={theme.Label}>Theme</text>
+				       <box style={{Width: "fill"}}>
+					       <fields.Segmented
+						       key="pref-theme"
+						       labels={themeLabels}
+						       values={themeValues}
+						       icons={nil}
+						       current={themeOrSystem(s.Prefs.Theme)}
+						       onChange={setTheme}
+					       />
 				       </box>
 			       </fields.OptionRow>
 			       <fields.OptionRow>
-				       <fields.InfoLabel props={"pref-notify", "Notify when done", "Shows a system notification when a batch finishes, so you can leave GoEncode in the background."} />
-				       <fields.Switch props={"pref-notify", s.Prefs.Notify, func(on bool) { set(func(x *platform.Prefs) { x.Notify = on }) }} />
+				       <fields.InfoLabel
+					       key="pref-notify"
+					       label="Notify when done"
+					       help="Shows a system notification when a batch finishes, so you can leave GoEncode in the background."
+				       />
+				       <fields.Switch
+					       key="pref-notify"
+					       on={s.Prefs.Notify}
+					       onChange={setNotify}
+				       />
 			       </fields.OptionRow>
 		       </components.SectionCard>
 	       </stack>

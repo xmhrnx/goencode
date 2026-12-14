@@ -27,9 +27,7 @@ type numberField struct {
 func Number(key any, value, placeholder, unit string, min, max float64, onChange func(string)) giode.Element {
 	f := giode.Keyed("number", key, func() *numberField {
 		f := &numberField{}
-		f.in = <giode.Input.Text props={placeholder} style={theme.Field().With(giode.Styles{Padding: giode.SymmetricInset(10, 7)})} />.
-			Keyboard(giode.KeyboardNumeric).
-			OnChange(func(text string) { f.commit(text) })
+		f.in = <giode.Input.Text placeholder={placeholder} style={theme.TextField()} keyboard={giode.KeyboardNumeric} onChange={f.commit} />
 		f.in.SetText(value)
 		f.shown = value
 		return f
@@ -65,10 +63,11 @@ func (f *numberField) Layout(gtx layout.Context) layout.Dimensions {
 	if f.unit == "" {
 		return f.in.Layout(gtx)
 	}
-	return <row style={{Gap: theme.S2, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
-		       <box style={{FlexGrow: 1}}>
-			       {f.in}
-		       </box>
-		       <text props={f.unit} style={theme.Caption} />
-	       </row>.Layout(gtx)
+	view := <row style={{Gap: theme.S2, Align: "center", Wrap: "nowrap"}}>
+		        <box style={{FlexGrow: 1}}>
+			        {f.in}
+		        </box>
+		        <text style={theme.Caption}>{f.unit}</text>
+	        </row>
+	return view.Layout(gtx)
 }

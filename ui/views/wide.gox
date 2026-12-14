@@ -3,22 +3,24 @@ package views
 import (
 	"github.com/xmhrnx/giode/v2"
 
+	"github.com/xmhrnx/goencode/ui/batch"
+	"github.com/xmhrnx/goencode/ui/recipe"
 	"github.com/xmhrnx/goencode/ui/theme"
 )
 
 func (a *App) wide() giode.Element {
 	env := a.env
-	return <stack style={{Width: -1, Height: -1}}>
-		       {a.top(false)}
-		       <row style={{Width: -1, FlexGrow: 1, Wrap: giode.WrapNoWrap}}>
-			       <box style={{FlexGrow: 1, Height: -1}}>
-				       {a.files.Compact(false)}
+	return <stack style={{Width: "fill", Height: "fill"}}>
+		       <a.top compact={false} />
+		       <row style={{Width: "fill", FlexGrow: 1, Wrap: "nowrap"}}>
+			       <box style={{FlexGrow: 1, Height: "fill"}}>
+				       <batch.Files list={a.files} compact={false} />
 			       </box>
-			       <stack style={{Width: theme.SidePanelWidth, Height: -1, Background: theme.Sunken, BorderColor: "theme.border", BorderWidth: 1}}>
-				       <box style={{Width: -1, FlexGrow: 1}}>
-					       {a.settings.Compact(false)}
+			       <stack style={{Width: theme.SidePanelWidth, Height: "fill", Background: theme.Sunken, BorderColor: "theme.border", BorderWidth: 1}}>
+				       <box style={{Width: "fill", FlexGrow: 1}}>
+					       <recipe.Settings panel={a.settings} compact={false} />
 				       </box>
-				       <ActionBar props={env, false} />
+				       <ActionBar env={env} compact={false} />
 			       </stack>
 		       </row>
 	       </stack>

@@ -64,7 +64,7 @@ at the same version as the library in `go.mod`. Add the directory containing the
 binary (usually `$(go env GOPATH)/bin`) to your `PATH`.
 
 ```bash
-go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.17-alpha.1
+go install github.com/xmhrnx/giode/v2/cli/cmd/giode@v2.0.23-alpha.1
 giode run
 giode run -- "path/to/movie.mkv"
 ```

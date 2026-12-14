@@ -13,13 +13,17 @@ import (
 func EngineBanner(state store.EngineState, onSettings, onRetry func()) giode.Element {
 	switch state {
 	case store.EngineLoading:
-		return <row style={{Gap: theme.S2, Align: giode.AlignCenter, Padding: giode.SymmetricInset(theme.S4, theme.S2)}}>
+		return <row style={{Gap: theme.S2, Align: "center", Padding: "8 16"}}>
 			       <spinner style={{Width: 14, Color: "theme.primary"}} />
-			       <text props={"Looking for ffmpeg…"} style={theme.Caption} />
+			       <text style={theme.Caption}>Looking for ffmpeg…</text>
 		       </row>
 	case store.EngineUnsupported:
-		return <box style={{Padding: giode.SymmetricInset(theme.S4, theme.S2), Width: -1}}>
-			       {Notice("warning", "alert", "This platform doesn't allow apps to run ffmpeg, so GoEncode can't encode here. Use GoEncode on Android, Windows, macOS or Linux.")}
+		return <box style={{Padding: "8 16", Width: "fill"}}>
+			       <Notice
+				       tone="warning"
+				       icon="alert"
+				       text="This platform doesn't allow apps to run ffmpeg, so GoEncode can't encode here. Use GoEncode on Android, Windows, macOS or Linux."
+			       />
 		       </box>
 	case store.EngineMissing:
 		install := map[string]string{
@@ -31,16 +35,27 @@ func EngineBanner(state store.EngineState, onSettings, onRetry func()) giode.Ele
 		if install == "" {
 			install = "Install ffmpeg and ffprobe, then set their folder in Preferences."
 		}
-		return <box style={{Padding: giode.SymmetricInset(theme.S4, theme.S2), Width: -1}}>
-			       <stack style={theme.Card().With(giode.Styles{Gap: theme.S3, Width: -1, BorderColor: "theme.warning"})}>
-				       <row style={{Gap: theme.S2, Align: giode.AlignCenter}}>
-					       <icon props={"alert"} style={{Width: 18, Color: "theme.warning"}} />
-					       <text props={"ffmpeg wasn't found"} style={theme.Title} />
+		panel := theme.Panel(theme.S3)
+		panel.BorderColor = "theme.warning"
+		return <box style={{Padding: "8 16", Width: "fill"}}>
+			       <stack style={panel}>
+				       <row style={{Gap: theme.S2, Align: "center"}}>
+					       <icon style={{Width: 18, Color: "theme.warning"}}>alert</icon>
+					       <text style={theme.Title}>ffmpeg wasn't found</text>
 				       </row>
-				       <text props={"GoEncode uses ffmpeg and ffprobe to read and write media. " + install} style={theme.Body.With(giode.Styles{Color: "theme.muted", LineHeight: 19})} />
+				       <text style={{FontSize: 13.5, Color: "theme.muted", LineHeight: 19}}>{"GoEncode uses ffmpeg and ffprobe to read and write media. " + install}</text>
 				       <row style={{Gap: theme.S2}}>
-					       {Button("engine-retry", ButtonSpec{Label: "Try again", Icon: "retry", Kind: Secondary, Small: true, OnClick: onRetry})}
-					       {Button("engine-prefs", ButtonSpec{Label: "Set ffmpeg location", Icon: "cog", Kind: Ghost, Small: true, OnClick: onSettings})}
+					       <Button key="engine-retry" label="Try again" icon="retry" kind={Secondary} small onClick={onRetry} />
+					       <visible if={onSettings != nil}>
+						       <Button
+							       key="engine-prefs"
+							       label="Set ffmpeg location"
+							       icon="cog"
+							       kind={Ghost}
+							       small
+							       onClick={onSettings}
+						       />
+					       </visible>
 				       </row>
 			       </stack>
 		       </box>

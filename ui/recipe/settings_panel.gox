@@ -1,7 +1,6 @@
 package recipe
 
 import (
-	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/components/scroll"
 
@@ -23,21 +22,14 @@ type SettingsPanel struct {
 // NewSettingsPanel creates the settings panel.
 func NewSettingsPanel(env *session.Env) *SettingsPanel {
 	p := &SettingsPanel{env: env, section: "video"}
-	p.scroll = giode.Scroll(p.content, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, ThumbColor: theme.Subtle, AutoHide: true}})
+	p.scroll = <Scroll content={p.content} style={{ScrollBar: theme.ScrollBar()}} />
 	return p
 }
 
-// Compact switches to the phone layout, which shows the simple/advanced
-// switch inside the panel instead of the header.
-func (p *SettingsPanel) Compact(on bool) *SettingsPanel {
-	p.compact = on
-	return p
-}
-
-func (p *SettingsPanel) Layout(gtx layout.Context) layout.Dimensions {
-	return <box style={{Width: -1, Height: -1}}>
-		       {p.scroll}
-	       </box>.Layout(gtx)
+// Settings keeps the scroll position while switching between phone and desktop layouts.
+func Settings(panel *SettingsPanel, compact bool) giode.Element {
+	panel.compact = compact
+	return <box style={{Width: "fill", Height: "fill"}}>{panel.scroll}</box>
 }
 
 func (p *SettingsPanel) content() giode.Element {
@@ -48,33 +40,45 @@ func (p *SettingsPanel) content() giode.Element {
 		pad = giode.Inset{Top: theme.S2, Right: theme.S3, Bottom: theme.S5, Left: theme.S3}
 	}
 	if !s.Ready() {
-		return <stack style={{Width: -1, Padding: pad}}>
-			       <components.EngineBanner props={s.Engine, env.OpenPrefs, s.LoadEngine} />
+		return <stack style={{Width: "fill", Padding: pad}}>
+			       <components.EngineBanner state={s.Engine} onSettings={env.OpenPrefs} onRetry={s.LoadEngine} />
 		       </stack>
 	}
 
-	children := []giode.Element{}
-	if p.compact {
-		children = append(children, <ModeSwitch props={env, "panel"} />)
-	}
-	children = append(children, <ContainerPicker props={env} />)
-	if !s.Prefs.Advanced {
-		children = append(children, <SimpleSettings props={env} />)
-	} else {
-		children = append(children,
-			<fields.Segmented props={"section", []string{"Video", "Audio", "Subtitles", "Output"}, []string{"video", "audio", "subs", "output"}, nil, p.section, func(v string) { p.section = v }} />)
-		switch p.section {
-		case "audio":
-			children = append(children, <AudioSettings props={env} />)
-		case "subs":
-			children = append(children, <SubtitleSettings props={env} />, <ExtrasSettings props={env} />)
-		case "output":
-			children = append(children, <OutputSettings props={env} />)
-		default:
-			children = append(children, <VideoSettings props={env} />)
-		}
-	}
-	return <stack style={{Gap: theme.S3, Width: -1, Padding: pad}}>
-		       {...children}
+	selectSection := func(v string) { p.section = v }
+
+	sectionLabels := []string{"Video", "Audio", "Subtitles", "Output"}
+	sectionValues := []string{"video", "audio", "subs", "output"}
+	return <stack style={{Gap: theme.S3, Width: "fill", Padding: pad}}>
+		       <visible if={p.compact}>
+			       <ModeSwitch env={env} key="panel" />
+		       </visible>
+		       <ContainerPicker env={env} />
+		       <visible if={!s.Prefs.Advanced}>
+			       <SimpleSettings env={env} />
+		       </visible>
+		       <visible if={s.Prefs.Advanced}>
+			       <fields.Segmented
+				       key="section"
+				       labels={sectionLabels}
+				       values={sectionValues}
+				       icons={nil}
+				       current={p.section}
+				       onChange={selectSection}
+			       />
+			       <visible if={p.section == "video"}>
+				       <VideoSettings env={env} />
+			       </visible>
+			       <visible if={p.section == "audio"}>
+				       <AudioSettings env={env} />
+			       </visible>
+			       <visible if={p.section == "subs"}>
+				       <SubtitleSettings env={env} />
+				       <ExtrasSettings env={env} />
+			       </visible>
+			       <visible if={p.section == "output"}>
+				       <OutputSettings env={env} />
+			       </visible>
+		       </visible>
 	       </stack>
 }

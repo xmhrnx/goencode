@@ -10,11 +10,11 @@ import (
 )
 
 // streamChips summarizes a file's streams: "HEVC 2160p", "2 audio" ...
-func streamChips(info *ffmpeg.MediaInfo) []giode.Element {
+func streamChips(info *ffmpeg.MediaInfo) giode.Element {
 	if info == nil {
 		return nil
 	}
-	var chips []giode.Element
+	video, audio := "", ""
 	if v, ok := info.Video(); ok {
 		label := shortCodec(v.Codec)
 		if v.Height > 0 {
@@ -28,7 +28,7 @@ func streamChips(info *ffmpeg.MediaInfo) []giode.Element {
 		} else if v.BitDepth >= 10 {
 			label += " · 10-bit"
 		}
-		chips = append(chips, <components.Pill props={label, "primary", "video"} />)
+		video = label
 	}
 	if a := info.StreamsOf(ffmpeg.KindAudio); len(a) > 0 {
 		label := shortCodec(a[0].Codec)
@@ -38,13 +38,24 @@ func streamChips(info *ffmpeg.MediaInfo) []giode.Element {
 		if len(a) > 1 {
 			label += fmt.Sprintf(" +%d", len(a)-1)
 		}
-		chips = append(chips, <components.Pill props={label, "info", "speaker"} />)
+		audio = label
 	}
-	if s := info.StreamsOf(ffmpeg.KindSubtitle); len(s) > 0 {
-		chips = append(chips, <components.Pill props={fmt.Sprintf("%d subs", len(s)), "", "captions"} />)
-	}
-	if info.Chapters > 0 {
-		chips = append(chips, <components.Pill props={fmt.Sprintf("%d chapters", info.Chapters), "", "bookmark"} />)
-	}
-	return chips
+	subs := len(info.StreamsOf(ffmpeg.KindSubtitle))
+	show := video != "" || audio != "" || subs > 0 || info.Chapters > 0
+	return <visible if={show}>
+		       <row style={{Gap: 6, Wrap: "wrap"}}>
+			       <visible if={video != ""}>
+				       <components.Pill text={video} tone="primary" icon="video" />
+			       </visible>
+			       <visible if={audio != ""}>
+				       <components.Pill text={audio} tone="info" icon="speaker" />
+			       </visible>
+			       <visible if={subs > 0}>
+				       <components.Pill text={fmt.Sprintf("%d subs", subs)} tone="" icon="captions" />
+			       </visible>
+			       <visible if={info.Chapters > 0}>
+				       <components.Pill text={fmt.Sprintf("%d chapters", info.Chapters)} tone="" icon="bookmark" />
+			       </visible>
+		       </row>
+	       </visible>
 }

@@ -13,23 +13,25 @@ import (
 func hardwareInfo(env *session.Env) giode.Element {
 	s := env.Store
 	if !s.HWReady {
-		return <row style={{Gap: 6, Align: giode.AlignCenter}}>
+		return <row style={{Gap: 6, Align: "center"}}>
 			       <spinner style={{Width: 12, Color: "theme.muted"}} />
-			       <text props={"Checking hardware acceleration…"} style={theme.Caption} />
+			       <text style={theme.Caption}>Checking hardware acceleration…</text>
 		       </row>
 	}
 	hw := s.Caps.WorkingHardware()
 	if len(hw) == 0 {
-		return <row style={{Gap: 6, Align: giode.AlignCenter}}>
-			       <icon props={"chip"} style={{Width: 13, Color: "theme.muted"}} />
-			       <text props={"No GPU encoder available · encoding on the CPU"} style={theme.Caption} />
+		return <row style={{Gap: 6, Align: "center"}}>
+			       <icon style={{Width: 13, Color: "theme.muted"}}>chip</icon>
+			       <text style={theme.Caption}>No GPU encoder available · encoding on the CPU</text>
 		       </row>
 	}
-	return giode.Tooltip(
-		<row style={{Gap: 6, Align: giode.AlignCenter}}>
-			<icon props={"chip"} style={{Width: 13, Color: "theme.success"}} />
-			<text props={"GPU ready · " + strings.Join(hw, ", ")} style={{FontSize: 12, Color: "theme.text", MaxLines: 1}} />
-		</row>,
-		"These hardware encoders passed a test encode on this machine. Pick one as the encoder (marked GPU) or use the GPU preset; ffmpeg "+s.Bins.Version+".",
-		giode.Styles{MaxWidth: 280})
+	return <Tooltip
+		       style={{MaxWidth: 280}}
+		       content={"These hardware encoders passed a test encode on this machine. Pick one as the encoder (marked GPU) or use the GPU preset; ffmpeg " + s.Bins.Version + "."}
+	       >
+		       <row style={{Gap: 6, Align: "center"}}>
+			       <icon style={{Width: 13, Color: "theme.success"}}>chip</icon>
+			       <text style={{FontSize: 12, Color: "theme.text", MaxLines: 1}}>{"GPU ready · " + strings.Join(hw, ", ")}</text>
+		       </row>
+	       </Tooltip>
 }

@@ -1,0 +1,29 @@
+package media
+
+import (
+	"image"
+
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
+
+	"github.com/xmhrnx/goencode/ui/theme"
+)
+
+func frame(label string, img image.Image) giode.Element {
+	var ratio properties.AspectRatio
+	if img != nil {
+		b := img.Bounds()
+		ratio = properties.AspectRatio(float32(b.Dx()) / float32(max(1, b.Dy())))
+	}
+	return <stack style={{Gap: 6, FlexGrow: 1, Width: "fill"}}>
+		       <text style={theme.Micro}>{label}</text>
+		       <visible if={img == nil}>
+			       <box style={{Width: "fill", AspectRatio: "16/9", Background: theme.Sunken, BorderRadius: theme.RadiusMd}} />
+		       </visible>
+		       <visible if={img != nil}>
+			       <box style={{Width: "fill", BorderRadius: theme.RadiusMd, Overflow: "hidden", Background: "#000"}}>
+				       <image image={img} style={{Width: "fill", AspectRatio: ratio, Fit: "contain"}} />
+			       </box>
+		       </visible>
+	       </stack>
+}

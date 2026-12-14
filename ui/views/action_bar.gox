@@ -17,31 +17,15 @@ func ActionBar(env *session.Env, compact bool) giode.Element {
 	s := env.Store
 	fraction, running, queued := s.Progress()
 
-	var status giode.Element
-	switch {
-	case s.Running:
-		eta := ""
+	eta := ""
+	if s.Running {
 		for _, it := range s.Items {
 			if it.Status == jobs.Running && it.Progress.Speed > 0 {
 				eta = fmt.Sprintf(" · %.1f×", it.Progress.Speed)
 				break
 			}
 		}
-		status = <stack style={{Gap: 6, Width: -1}}>
-			         <row style={{Width: -1, Wrap: giode.WrapNoWrap}}>
-				         <box style={{FlexGrow: 1}}>
-					         <text props={fmt.Sprintf("Encoding %d · %d waiting%s", running, queued, eta)} style={theme.Label} />
-				         </box>
-				         <text props={fmt.Sprintf("%.0f%%", fraction*100)} style={{FontSize: 13, FontWeight: giode.FontWeightBold, Color: "theme.primary"}} />
-			         </row>
-			         <components.ProgressBar props={fraction, 6} />
-		         </stack>
-	case s.Ready():
-		status = hardwareInfo(env)
-	default:
-		status = <text props={"ffmpeg isn't ready"} style={theme.Caption} />
 	}
-
 	hasFiles := false
 	for _, it := range s.Items {
 		if it.Info != nil {
@@ -49,33 +33,59 @@ func ActionBar(env *session.Env, compact bool) giode.Element {
 			break
 		}
 	}
-	preview := <components.Button props={"preview", components.ButtonSpec{Label: "Preview", Icon: "eye", Kind: components.Secondary,
-		           Tooltip:  "Encode a few seconds with these settings to check quality, speed and size",
-		           Disabled: !hasFiles || !s.Ready(), OnClick: env.OpenPreview}} />
-	var main giode.Element
-	if s.Running {
-		main = <components.Button props={"stop", components.ButtonSpec{Label: "Stop", Icon: "stop", Kind: components.Danger, Grow: true, OnClick: s.Stop}} />
-	} else {
-		label := "Start"
-		if n := len(s.Items); n > 1 {
-			label = fmt.Sprintf("Encode %d files", n)
-		} else if n == 1 {
-			label = "Encode"
-		}
-		main = <components.Button props={"start", components.ButtonSpec{Label: label, Icon: "play", Kind: components.Primary, Grow: true,
-			       Disabled: !hasFiles || !s.Ready(), OnClick: s.Start}} />
+	label := "Start"
+	if n := len(s.Items); n > 1 {
+		label = fmt.Sprintf("Encode %d files", n)
+	} else if n == 1 {
+		label = "Encode"
 	}
-
 	pad := giode.Inset{Top: theme.S3, Right: theme.S5, Bottom: theme.S4, Left: theme.S4}
 	if compact {
 		pad = giode.Inset{Top: theme.S3, Right: theme.S3, Bottom: theme.S3, Left: theme.S3}
 	}
-	return <stack style={{Gap: theme.S3, Width: -1, Padding: pad, Background: theme.Raised, BorderColor: "theme.border", BorderWidth: 1}}>
-		       {status}
-		       <row style={{Gap: theme.S2, Width: -1, Wrap: giode.WrapNoWrap, Align: giode.AlignCenter}}>
-			       {preview}
+	return <stack style={{Gap: theme.S3, Width: "fill", Padding: pad, Background: theme.Raised, BorderColor: "theme.border", BorderWidth: 1}}>
+		       <visible if={s.Running}>
+			       <stack style={{Gap: 6, Width: "fill"}}>
+				       <row style={{Width: "fill", Wrap: "nowrap"}}>
+					       <box style={{FlexGrow: 1}}>
+						       <text style={theme.Label}>{fmt.Sprintf("Encoding %d · %d waiting%s", running, queued, eta)}</text>
+					       </box>
+					       <text style={{FontSize: 13, FontWeight: "bold", Color: "theme.primary"}}>{fmt.Sprintf("%.0f%%", fraction*100)}</text>
+				       </row>
+				       <components.ProgressBar fraction={fraction} height={6} />
+			       </stack>
+		       </visible>
+		       <visible if={!s.Running && s.Ready()}>
+			       <hardwareInfo env={env} />
+		       </visible>
+		       <visible if={!s.Running && !s.Ready()}>
+			       <text style={theme.Caption}>ffmpeg isn't ready</text>
+		       </visible>
+		       <row style={{Gap: theme.S2, Width: "fill", Wrap: "nowrap", Align: "center"}}>
+			       <components.Button
+				       key="preview"
+				       label="Preview"
+				       icon="eye"
+				       kind={components.Secondary}
+				       tooltip="Encode a few seconds with these settings to check quality, speed and size"
+				       disabled={!hasFiles || !s.Ready()}
+				       onClick={env.OpenPreview}
+			       />
 			       <box style={{FlexGrow: 1}}>
-				       {main}
+				       <visible if={s.Running}>
+					       <components.Button key="stop" label="Stop" icon="stop" kind={components.Danger} grow onClick={s.Stop} />
+				       </visible>
+				       <visible if={!s.Running}>
+					       <components.Button
+						       key="start"
+						       label={label}
+						       icon="play"
+						       kind={components.Primary}
+						       grow
+						       disabled={!hasFiles || !s.Ready()}
+						       onClick={s.Start}
+					       />
+				       </visible>
 			       </box>
 		       </row>
 	       </stack>

@@ -19,39 +19,65 @@ func VideoSettings(env *session.Env) giode.Element {
 	st := s.Settings
 	c := catalog.ContainerByID(st.Container)
 	if !c.Holds(ffmpeg.KindVideo) {
-		return <components.SectionCard props={"video", "Video", c.Label+" is an audio format", nil}>
-			       <components.Notice props={"info", "info", c.Label+" can't hold video, so the video is left out. Pick a video format to keep it."} />
+		return <components.SectionCard icon="video" title="Video" subtitle={c.Label + " is an audio format"} trailing={nil}>
+			       <components.Notice
+				       tone="info"
+				       icon="info"
+				       text={c.Label + " can't hold video, so the video is left out. Pick a video format to keep it."}
+			       />
 		       </components.SectionCard>
 	}
 
-	mode := <fields.Segmented props={"video-mode", []string{"Encode", "Copy", "Off"}, []string{"encode", "copy", "drop"}, nil, string(st.Video.Mode), func(v string) { s.Update(func(x *settings.Settings) { x.Video.Mode = settings.StreamMode(v) }) }} />
+	copying := st.Video.Mode == settings.ModeCopy
+	encoding := st.Video.Mode == settings.ModeEncode
+	drop := st.Video.Mode == settings.ModeDrop
 
-	rows := []giode.Element{mode}
-	switch st.Video.Mode {
-	case settings.ModeCopy:
-		rows = append(rows,
-			<components.Notice props={"success", "zap", "The video is copied bit for bit: no quality loss, and remuxing takes seconds."} />,
-			<fields.OptionRow>
-				<fields.InfoLabel props={"v-fallback", "Convert if it can't be copied", catalog.HelpCopyFallback("video")} />
-				<fields.Switch props={"v-fallback", st.Video.CopyFallback, func(on bool) { s.Update(func(x *settings.Settings) { x.Video.CopyFallback = on }) }} />
-			</fields.OptionRow>)
-		if st.Video.CopyFallback {
-			rows = append(rows, codecRows(env)...)
-		}
-	case settings.ModeEncode:
-		rows = append(rows, codecRows(env)...)
-		rows = append(rows, qualityRows(env)...)
-	default:
-		rows = append(rows, <components.Notice props={"info", "info", "No video in the output: only audio and subtitles are kept."} />)
-	}
-
-	cards := []giode.Element{<components.SectionCard props={"video", "Video", "How the picture is stored", nil}>
-		                         {...rows}
-	                         </components.SectionCard>}
-	if st.Video.Mode == settings.ModeEncode {
-		cards = append(cards, pictureCard(env), <EncoderOptions props={env, ffmpeg.KindVideo} />)
-	}
-	return <stack style={{Gap: theme.S3, Width: -1}}>
-		       {...cards}
+	setMode := func(v string) { s.Update(func(x *settings.Settings) { x.Video.Mode = settings.StreamMode(v) }) }
+	setFallback := func(on bool) { s.Update(func(x *settings.Settings) { x.Video.CopyFallback = on }) }
+	modeLabels := []string{"Encode", "Copy", "Off"}
+	modeValues := []string{"encode", "copy", "drop"}
+	return <stack style={{Gap: theme.S3, Width: "fill"}}>
+		       <components.SectionCard icon="video" title="Video" subtitle="How the picture is stored" trailing={nil}>
+			       <fields.Segmented
+				       key="video-mode"
+				       labels={modeLabels}
+				       values={modeValues}
+				       icons={nil}
+				       current={string(st.Video.Mode)}
+				       onChange={setMode}
+			       />
+			       <visible if={copying}>
+				       <components.Notice
+					       tone="success"
+					       icon="zap"
+					       text="The video is copied bit for bit: no quality loss, and remuxing takes seconds."
+				       />
+				       <fields.OptionRow>
+					       <fields.InfoLabel
+						       key="v-fallback"
+						       label="Convert if it can't be copied"
+						       help={catalog.HelpCopyFallback("video")}
+					       />
+					       <fields.Switch
+						       key="v-fallback"
+						       on={st.Video.CopyFallback}
+						       onChange={setFallback}
+					       />
+				       </fields.OptionRow>
+			       </visible>
+			       <visible if={encoding || (copying && st.Video.CopyFallback)}>
+				       <videoCodec env={env} />
+			       </visible>
+			       <visible if={encoding}>
+				       <videoQuality env={env} />
+			       </visible>
+			       <visible if={drop}>
+				       <components.Notice tone="info" icon="info" text="No video in the output: only audio and subtitles are kept." />
+			       </visible>
+		       </components.SectionCard>
+		       <visible if={encoding}>
+			       <pictureCard env={env} />
+			       <EncoderOptions env={env} kind={ffmpeg.KindVideo} />
+		       </visible>
 	       </stack>
 }

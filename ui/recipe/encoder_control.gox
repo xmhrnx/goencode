@@ -1,0 +1,23 @@
+package recipe
+
+import (
+	"github.com/xmhrnx/giode/v2"
+
+	"github.com/xmhrnx/goencode/internal/catalog"
+	"github.com/xmhrnx/goencode/internal/ffmpeg"
+	"github.com/xmhrnx/goencode/internal/settings"
+	"github.com/xmhrnx/goencode/ui/fields"
+	"github.com/xmhrnx/goencode/ui/session"
+)
+
+// encoderControl binds an option to the active encoder's settings.
+func encoderControl(env *session.Env, kind ffmpeg.MediaKind, option catalog.Option) giode.Element {
+	s := env.Store
+	enc, get, set := s.Settings.Video.Encoder, (*settings.Settings).VideoOption, (*settings.Settings).SetVideoOption
+	if kind == ffmpeg.KindAudio {
+		enc, get, set = s.Settings.Audio.Encoder, (*settings.Settings).AudioOption, (*settings.Settings).SetAudioOption
+	}
+	key := option.Key
+	change := func(v string) { s.Update(func(x *settings.Settings) { set(x, key, v) }) }
+	return <fields.OptionControl scope={"opt/" + enc} o={option} value={get(&s.Settings, key)} onChange={change} />
+}
