@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	_ "embed"
+	"github.com/xmhrnx/goencode/internal/selfupdate"
 	"image"
 	"log"
 	"os"
@@ -65,6 +66,7 @@ func main() {
 		st.AddPaths(os.Args[1:])
 	}
 
+	defer selfupdate.Config().Start().Stop()
 	if err := app.Run(func() giode.Element { return root }); err != nil {
 		log.Fatal(err)
 	}

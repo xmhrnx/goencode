@@ -18,6 +18,7 @@ description = "Remux, encode and transcode media files with ffmpeg"
 website = "https://xmhrnx.github.io/goencode/"
 
 [android]
+permissions = ["network"]
 min_sdk = 24
 # Google Play requires Android 16 (API 36) for new apps and updates since
 # 31 Aug 2026; the CLI's default is 35, which Play now rejects.

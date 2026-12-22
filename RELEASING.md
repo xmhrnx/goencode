@@ -125,7 +125,7 @@ reduced build); decide that before trying.
 5. **App content:**
    - **Privacy policy:** `https://xmhrnx.github.io/goencode/#privacy`.
    - **Data safety:** "No, the app doesn't collect or share user data." GoEncode
-     has no internet access; picked files are copied into its own storage and
+     checks GitHub for releases. Picked files are copied into its own storage and
      processed on the device, which Google doesn't count as collection.
    - **Foreground service:** the manifest has `FOREGROUND_SERVICE_DATA_SYNC`
      (giode's keep-alive service). Declare "Data sync": "While the user encodes
@@ -207,7 +207,7 @@ Use the same text in both stores.
 >   batch is done.
 >
 > Everything happens on your device. GoEncode has no account, no ads, no
-> tracking, and it doesn't use the internet.
+> tracking. It contacts GitHub to check for releases.
 
 Add for the **Microsoft Store**:
 

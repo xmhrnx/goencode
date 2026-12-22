@@ -5,8 +5,11 @@ go 1.26.6
 require (
 	gioui.org v0.10.2
 	git.wow.st/gmp/jni v0.0.0-20210610011705-34026c7e22d0
+	github.com/xmhrnx/giode/autoupdate v0.0.0-20261222103513-89cf79e36fe4
 	github.com/xmhrnx/giode/v2 v2.0.23-alpha.1
 )
+
+require golang.org/x/mod v0.41.0 // indirect
 
 require (
 	fyne.io/systray v1.12.2 // indirect
