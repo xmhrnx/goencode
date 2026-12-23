@@ -2,6 +2,7 @@ package panels
 
 import (
 	"fmt"
+	"github.com/xmhrnx/goencode/internal/selfupdate"
 	"strconv"
 
 	"github.com/xmhrnx/giode/v2"
@@ -159,6 +160,7 @@ func (p *PrefsPanel) View() giode.Element {
 				       />
 			       </fields.OptionRow>
 		       </components.SectionCard>
+		       {selfupdate.Updates.Panel()}
 	       </stack>
 }
 

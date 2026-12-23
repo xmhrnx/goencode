@@ -66,8 +66,7 @@ func main() {
 		st.AddPaths(os.Args[1:])
 	}
 
-	defer selfupdate.Config().Start().Stop()
-	if err := app.Run(func() giode.Element { return root }); err != nil {
+	if err := selfupdate.Updates.Run(app, func() giode.Element { return root }); err != nil {
 		log.Fatal(err)
 	}
 }
